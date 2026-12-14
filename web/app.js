@@ -382,12 +382,10 @@ function detail() {
 }
 function analysis(l) {
   const { info: c, ai: a, work: w } = l;
-  let q = E(a.quote);
-  if (a.hit)
-    q = q.replace(
-      new RegExp(a.hit, "i"),
-      (match) => "<mark>" + match + "</mark>",
-    );
+  const start = a.hit_start, end = start + a.hit.length;
+  const q = a.hit
+    ? E(a.quote.slice(0, start)) + "<mark>" + E(a.quote.slice(start, end)) + "</mark>" + E(a.quote.slice(end))
+    : E(a.quote);
   return `<div class="heading"><h3>${icon("spark", 19)} AI 分析サマリー</h3>${btn("breakdown", "スコア内訳" + icon("next", 14), null, "plain small")}</div>
  <p class="summary">${E(a.reason)}</p>
  <div class="tags">${[

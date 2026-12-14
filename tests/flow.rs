@@ -250,3 +250,44 @@ fn every_eligible_local_draft_is_reviewable() {
         }
     }
 }
+
+#[test]
+fn evidence_matches_the_product_in_the_quoted_sentence() {
+    let mut s = Workspace::seed();
+    s.product = Product::Yame;
+    s.leads.truncate(1);
+    s.leads[0].info.evidence = "Our team stocks tea bowls. We import tea from Japan.".into();
+    let v = s.view(false);
+    assert_eq!(v["leads"][0]["ai"]["quote"], "We import tea from Japan.");
+    for evidence in [
+        "Our team stocks tea accessories.",
+        "We import green tea sets.",
+        "We sell matcha bowls.",
+    ] {
+        s.leads[0].info.evidence = evidence.into();
+        assert!(apply(&mut s, draft(1)).is_err(), "{evidence}");
+    }
+}
+
+#[test]
+fn declined_outreach_takes_precedence_over_buyer_intent() {
+    let mut s = Workspace::seed();
+    for refusal in [
+        "We don't accept unsolicited proposals.",
+        "We are NOT accepting new suppliers.",
+        "Please don’t   contact us.",
+        "No unsolicited offers.",
+    ] {
+        s.leads[0].info.evidence = format!("Our team imports Japanese porcelain. {refusal}");
+        assert!(apply(&mut s, draft(1)).is_err(), "{refusal}");
+        let v = s.view(false);
+        let row = v["leads"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|l| l["id"] == 1)
+            .unwrap();
+        assert_eq!(row["ai"]["quote"], refusal);
+        assert_eq!(row["ai"]["hit"], "");
+    }
+}

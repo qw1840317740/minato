@@ -49,20 +49,73 @@ pub struct Analysis {
     pub points: [u8; 5],
     pub hit: String,
     pub quote: String,
+    pub hit_start: usize,
     pub issue: String,
     pub reason: String,
+}
+fn declines(sentence: &str) -> bool {
+    let normalized = sentence
+        .to_ascii_lowercase()
+        .replace('’', "'")
+        .replace("don't", "do not")
+        .replace("aren't", "are not")
+        .replace('-', " ")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    [
+        "do not accept",
+        "no unsolicited",
+        "no solicitation",
+        "do not contact",
+        "no new suppliers",
+        "not accepting new suppliers",
+        "not accepting unsolicited",
+        "opt out",
+        "営業お断り",
+    ]
+    .iter()
+    .any(|s| normalized.contains(s))
+}
+
+// Return the byte offset of a whole product term, excluding tea utensils.
+fn product_offset(sentence: &str, term: &str, product: Product) -> Option<usize> {
+    let lower = sentence.to_ascii_lowercase();
+    lower.match_indices(term).find_map(|(i, _)| {
+        let end = i + term.len();
+        let suffix = &lower[end..];
+        if lower[..i].ends_with(char::is_alphanumeric) || suffix.starts_with(char::is_alphanumeric)
+        {
+            return None;
+        }
+        if product == Product::Yame {
+            let next = suffix
+                .trim_start_matches([' ', '-'])
+                .split(|c: char| !c.is_ascii_alphabetic())
+                .next();
+            if matches!(
+                next,
+                Some(
+                    "bowl"
+                        | "bowls"
+                        | "set"
+                        | "sets"
+                        | "accessory"
+                        | "accessories"
+                        | "whisk"
+                        | "whisks"
+                )
+            ) {
+                return None;
+            }
+        }
+        Some(i)
+    })
 }
 pub fn analyze(c: &Company, p: Product) -> Analysis {
     static MODEL: OnceLock<Model> = OnceLock::new();
     let text = c.evidence.to_ascii_lowercase();
     let tokens = words(&text);
-    let searchable = if p == Product::Yame {
-        text.replace("tea bowls", "")
-            .replace("tea accessories", "")
-            .replace("tea sets", "")
-    } else {
-        text.clone()
-    };
     let terms: &[&str] = match p {
         Product::Arita => &[
             "porcelain",
@@ -75,25 +128,19 @@ pub fn analyze(c: &Company, p: Product) -> Analysis {
         ],
         Product::Yame => &["matcha", "green tea", "tea", "sencha"],
     };
-    let has = |term: &str| {
-        if term.contains(' ') {
-            text.contains(term)
-        } else {
-            tokens.contains(term)
-        }
-    };
-    let hit = terms
-        .iter()
-        .copied()
-        .find(|s| has(s) && searchable.contains(*s))
-        .unwrap_or("");
-    let quote = c
+    let sentences = c
         .evidence
-        .split_inclusive(['.', '!', '?', '\n'])
-        .find(|s| s.to_ascii_lowercase().contains(hit))
-        .unwrap_or(&c.evidence)
-        .trim()
-        .to_string();
+        .split_inclusive(['.', '!', '?', '。', '！', '？'])
+        .map(str::trim);
+    let refusal = sentences.clone().find(|s| declines(s));
+    let (hit, quote, offset) = terms
+        .iter()
+        .find_map(|&term| {
+            sentences
+                .clone()
+                .find_map(|sentence| product_offset(sentence, term, p).map(|i| (term, sentence, i)))
+        })
+        .unwrap_or(("", c.evidence.trim(), 0));
     let product = if hit.is_empty() {
         0
     } else if matches!(hit, "tea" | "bowls" | "plates" | "stoneware") {
@@ -107,9 +154,9 @@ pub fn analyze(c: &Company, p: Product) -> Analysis {
         "hospitality" => 12,
         _ => 4,
     };
-    let japan = if has("japanese") || has("japan") {
+    let japan = if tokens.contains("japanese") || tokens.contains("japan") {
         15
-    } else if has("import") || has("imported") {
+    } else if tokens.contains("import") || tokens.contains("imported") {
         8
     } else {
         0
@@ -117,18 +164,7 @@ pub fn analyze(c: &Company, p: Product) -> Analysis {
     let contact = if c.email.is_empty() { 0 } else { 10 };
     let intent = MODEL.get_or_init(Model::train).intent(&tokens);
     let points = [product, channel, japan, contact, intent];
-    let issue = if [
-        "do not accept",
-        "no unsolicited",
-        "no solicitation",
-        "do not contact",
-        "no new suppliers",
-        "opt out",
-        "営業お断り",
-    ]
-    .iter()
-    .any(|s| text.contains(s))
-    {
+    let issue = if refusal.is_some() {
         "営業連絡を辞退する記載があります"
     } else if contact == 0 {
         "連絡先が未登録です"
@@ -153,11 +189,14 @@ pub fn analyze(c: &Company, p: Product) -> Analysis {
             _ => "商品との接点はありますが、直接仕入れの可否は確認が必要です。",
         }
     };
+    // Show the blocking evidence first. The browser slices original, unescaped UTF-16 text.
+    let (hit, quote, offset) = refusal.map_or((hit, quote, offset), |s| ("", s, 0));
     Analysis {
         score: points.iter().sum(),
         points,
         hit: hit.into(),
-        quote,
+        quote: quote.into(),
+        hit_start: quote[..offset].encode_utf16().count(),
         issue: issue.into(),
         reason: reason.into(),
     }
