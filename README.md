@@ -18,6 +18,22 @@ ZIP を展開し、`Minato.html` を Chrome または Edge で開いてくださ
 
 [取込用 CSV](data/example.csv) では 3 行中 2 社が追加され、重複 1 件は除外されます。右上の MT から初期状態に戻せます。
 
+<details>
+<summary>例外ケースを試す　｜　連絡辞退・誤判定・承認の取り消し</summary>
+
+| 入力・操作 | 期待する結果 |
+| --- | --- |
+| Halcyon Goods を検索 | 適合度は 82 点。営業辞退の原文を提示し、英文作成を停止 |
+| 八女抹茶で `Our team stocks tea bowls. We import tea from Japan.` を登録 | 茶器の説明を除外し、2 文目の `tea` を強調 |
+| 有田焼で `We do not import Japanese porcelain.` を登録 | 取扱いに否定的な記載を検出し、英文作成を停止 |
+| 承認した案件を別タブで保留にし、元のタブから印刷 | 再読み込みを促し、古い営業シートの印刷を中止 |
+
+[判定・承認のテスト](tests/flow.rs) · [タブ間の競合・入力保護・モバイル表示のテスト](scripts/edge_cases.py)
+
+<img src="docs/refusal.png" width="320" alt="Halcyon Goods の営業辞退を原文付きで提示し、英文作成を停止した画面">
+
+</details>
+
 ## 判断をどう支援するか
 
 | 処理 | 実装と制約 |
@@ -48,7 +64,7 @@ cargo run --locked
 
 - [判定モデル](src/analysis.rs) と [業務ロジック](src/lib.rs) を Axum サーバーと [WebAssembly 版](src/wasm.rs) で共有します。画面は HTML、CSS、JavaScript です。
 - [サーバー](src/main.rs) は `GET /api/workspace` で匿名セッションを作り、`POST /api/action` で状態を変更します。HttpOnly Cookie でワークスペースを分け、SQLite の更新時にリビジョンを照合します。同時更新には HTTP 409 を返します。
-- サーバーのデータは既定で `minato.sqlite` に保存します。`MINATO_DB` と `MINATO_ADDR` で保存先と待受先を指定できます。オフライン版はブラウザ内に保存します。ファイルを移動した場合やブラウザ設定によっては保存内容が引き継がれません。
+- サーバーのデータは既定で `minato.sqlite` に保存します。`MINATO_DB` と `MINATO_ADDR` で保存先と待受先を指定できます。オフライン版はブラウザ内に保存し、操作時に最新のリビジョンを確認します。Web Locks API が使える環境では書き込みを直列化します。ファイルを移動した場合やブラウザ設定によっては保存内容が引き継がれません。
 
 ### 任意のクラウド生成
 
@@ -69,6 +85,6 @@ cargo build --locked
 CHROMIUM=/usr/bin/chromium python3 scripts/smoke.py
 ```
 
-[11 件の Rust テスト](tests/flow.rs)で、連絡辞退、誤った入力、重複、再承認、CSV の数式対策などを確認します。[ブラウザテスト](scripts/smoke.py)はサーバーとオフラインの両方で同じ操作を実行します。クラウド API は呼びません。再ビルド時は `Minato.html` と `docs/Minato-demo.zip` を生成します。
+[18 件の Rust テスト](tests/flow.rs)で、連絡辞退、誤った入力、重複、再承認、CSV の数式対策などを確認します。[ブラウザテスト](scripts/smoke.py)はサーバーとオフラインの両方で同じ操作を実行します。クラウド API は呼びません。再ビルド時は `Minato.html` と `docs/Minato-demo.zip` を生成します。
 
 開発に AI コーディング支援を利用しています。ヘッダーの港のイラストは本デモ用に生成しました。
