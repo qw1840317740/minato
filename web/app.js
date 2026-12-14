@@ -136,8 +136,36 @@ function notify(text) {
   $("toast").classList.add("show");
   toastTimer = setTimeout(() => $("toast").classList.remove("show"), 4000);
 }
-let wasm, localState;
+let wasm, storage, memoryState;
 const storeKey = "minato-local-v1";
+// Re-read the latest document inside the lock. Rust checks request.revision
+// against this snapshot, including for read-only exports from a stale tab.
+function runOffline(request) {
+  const state = storage ? JSON.parse(storage.getItem(storeKey)) : memoryState;
+  const bytes = new TextEncoder().encode(
+    JSON.stringify({ state, request }),
+  );
+  const ptr = wasm.input(bytes.length);
+  new Uint8Array(wasm.memory.buffer, ptr, bytes.length).set(bytes);
+  const len = wasm.run();
+  const res = JSON.parse(
+    new TextDecoder().decode(
+      new Uint8Array(wasm.memory.buffer, wasm.output(), len),
+    ),
+  );
+  if (res.state && request && request.action !== "export") {
+    if (storage) {
+      try {
+        storage.setItem(storeKey, JSON.stringify(res.state));
+      } catch {
+        throw Error("保存できません。ブラウザの空き容量や設定を確認してください");
+      }
+    } else {
+      memoryState = res.state;
+    }
+  }
+  return res;
+}
 async function api(request, cloud = false) {
   let res;
   if (offline) {
@@ -147,28 +175,16 @@ async function api(request, cloud = false) {
       );
       wasm = (await WebAssembly.instantiate(binary)).instance.exports;
       try {
-        localState = JSON.parse(localStorage.getItem(storeKey));
-      } catch {}
-    }
-    const bytes = new TextEncoder().encode(
-      JSON.stringify({ state: localState, request }),
-    );
-    const ptr = wasm.input(bytes.length);
-    new Uint8Array(wasm.memory.buffer, ptr, bytes.length).set(bytes);
-    const len = wasm.run();
-    res = JSON.parse(
-      new TextDecoder().decode(
-        new Uint8Array(wasm.memory.buffer, wasm.output(), len),
-      ),
-    );
-    if (res.state) {
-      localState = res.state;
-      try {
-        localStorage.setItem(storeKey, JSON.stringify(localState));
+        storage = window.localStorage;
+        storage.getItem(storeKey);
       } catch {
+        storage = null;
         notify("このブラウザでは、タブを閉じるとデータが消えます");
       }
     }
+    res = storage && navigator.locks
+      ? await navigator.locks.request(storeKey, () => runOffline(request))
+      : runOffline(request);
   } else {
     const response = await fetch(
       request ? "/api/action" : "/api/workspace",

@@ -10,6 +10,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from playwright.sync_api import sync_playwright, expect
+import edge_cases
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -143,6 +144,7 @@ if __name__ == "__main__":
             browser=pw.chromium.launch(executable_path=os.getenv("CHROMIUM","/usr/bin/chromium"))
             for offline in (False,True):
                 walkthrough(browser,url,offline,temp,os.getenv("SNAPSHOTS")=="1")
+            edge_cases.run(browser, url)
             browser.close()
         finally:
             server.terminate()
