@@ -3,92 +3,57 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#fff" />
+    <meta name="theme-color" content="#faf9f4" />
+    <title>Minato — 海外営業ワークスペース</title>
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 40'%3E%3Cpath fill='%23ef593c' d='M18 1v25H2zM21 6l18 20H21z'/%3E%3Cpath fill='%23192f4b' d='M0 29h41l-7 8H8z'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='13' r='10' fill='%23be3e21'/%3E%3Cpath d='M1 22q9-6 19 0t19 0M1 28q9-6 19 0t19 0M1 34q9-6 19 0t19 0' stroke='%23233548' stroke-width='3' fill='none'/%3E%3C/svg%3E"
     />
-    <title>Minato — 海外営業ワークスペース</title>
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
     <header class="rail">
-      <a class="brand" href="#" data-act="home" aria-label="Minato ホーム">
-        <svg viewBox="0 0 42 40" width="36" height="36" aria-hidden="true">
-          <path fill="#ff784e" d="M18 1v25H2z" />
-          <path fill="#ffb383" d="M21 6l18 20H21z" />
-          <path fill="white" d="M0 29h41l-7 8H8z" /></svg
-        >Minato
-      </a>
-      <div class="rail-label">ワークスペース</div>
-      <nav id="nav" aria-label="メインメニュー"></nav>
-      <section id="markets" aria-label="国・地域別に表示"></section>
-      <div class="rail-base">
-        <svg
-          class="voyage"
-          viewBox="0 0 220 150"
-          aria-hidden="true"
-          fill="none"
-        >
-          <defs>
-            <path id="wave" d="M-20 112Q33 82 95 108T246 85" />
-            <linearGradient id="sea" x2="0" y2="1">
-              <stop stop-color="#70a9da" stop-opacity=".45" />
-              <stop offset="1" stop-color="#4979a7" stop-opacity=".04" />
-            </linearGradient>
-          </defs>
-          <g stroke="url(#sea)" stroke-width=".9">
-            <use href="#wave" />
-            <use href="#wave" y="5" />
-            <use href="#wave" y="10" />
-            <use href="#wave" y="15" />
-            <use href="#wave" y="20" />
-            <use href="#wave" y="25" />
-            <use href="#wave" y="30" />
-            <use href="#wave" y="35" />
-            <use href="#wave" y="40" />
-          </g>
-          <path
-            stroke="#72a8dd"
-            stroke-opacity=".45"
-            stroke-dasharray="3 4"
-            d="M-5 57Q32 31 47 41C72 60 36 83 34 59S75 -1 132 64"
-          />
-          <g
-            transform="translate(130 39)"
-            stroke="#92b5d9"
-            stroke-width="1.2"
-            stroke-linejoin="round"
+      <div class="wrap masthead">
+        <a class="brand" href="#" data-act="home" aria-label="Minato ホーム">
+          <svg viewBox="0 0 46 40" height="39" width="45" aria-hidden="true">
+            <path
+              fill="#c64426"
+              d="M10 18a13 13 0 1 1 25 3Q28 22 20 18T10 18"
+            />
+            <g stroke="currentColor" stroke-width="2.7" fill="none">
+              <path
+                d="M1 24Q10 18 23 23T45 22M1 29Q10 23 23 28T45 27M4 33Q11 29 23 33T42 33"
+              />
+            </g></svg
+          >Minato
+        </a>
+        <nav id="nav" aria-label="メインメニュー"></nav>
+        <div class="account">
+          <button
+            class="plain"
+            data-act="guide"
+            id="guide"
+            title="使い方"
+            aria-label="使い方"
+          ></button>
+          <button
+            class="plain profile"
+            data-act="settings"
+            aria-label="設定"
+            title="設定"
           >
-            <path fill="#28476a" d="M-3 16 56 0 32 43 19 27 9 32 13 24Z" />
-            <path d="M-3 16 32 43 19 27 56 0 9 32 13 24Z" />
-          </g>
-        </svg>
-        <button
-          data-act="guide"
-          id="guide"
-          title="使い方"
-          aria-label="使い方"
-        ></button>
-        <button
-          data-act="settings"
-          class="account"
-          title="設定"
-          aria-label="設定"
-        >
-          <span class="avatar">MT</span
-          ><span>Minato Trading<small>デモ環境</small></span>
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            fill="none"
-            stroke-width="2"
-          >
-            <path d="m6 10 6-6 6 6M6 14l6 6 6-6" />
-          </svg>
-        </button>
+            <span class="avatar">MT</span><span>Minato Trading</span>
+            <svg
+              viewBox="0 0 16 16"
+              width="14"
+              height="14"
+              stroke="currentColor"
+              fill="none"
+            >
+              <path d="m3 6 5 5 5-5" />
+            </svg>
+          </button>
+        </div>
       </div>
     </header>
     <main class="wrap">

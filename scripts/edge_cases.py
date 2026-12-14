@@ -93,6 +93,7 @@ def quick_filters(context, page):
     page.click('[data-key="high"]')
     expect(page.locator(".lead")).to_have_count(5)
     assert "Halcyon" not in page.locator("#list").inner_text()
+    page.click('[data-act="regions"]')
     page.click('[data-region="US"]')
     expect(page.locator(".lead")).to_have_count(1)
     expect(page.locator("#detail h2")).to_have_text("Atlas Table Co.")

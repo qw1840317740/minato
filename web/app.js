@@ -35,8 +35,6 @@ const icons = {
   search: '<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>',
   filter:
     '<path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>',
-  spark:
-    '<path d="m10 4 2.2 6L18 12l-5.8 2L10 20l-2-6-6-2 6-2zM19 2v6m-3-3h6m-2 11v4m-2-2h4"/>',
   mail: '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="m3 6 9 7 9-7"/>',
   note: '<path d="M14 3H4v18h16V9zM14 3v6h6M8 13h8M8 17h6"/>',
   link: '<path d="m9 15 6-6m-5-3 2-2a5.7 5.7 0 0 1 8 8l-3 3m-3 3-2 2a5.7 5.7 0 1 1-8-8l3-3"/>',
@@ -98,43 +96,6 @@ const flag = (c) =>
   (flags[c]
     ? `<svg class="flag" viewBox="0 0 24 16" fill="white" aria-hidden="true"><rect width="24" height="16"/>${flags[c]}</svg>`
     : "") + E(country[c] || c);
-const marks = [
-  '<path d="M4 32 19 5l5 9-10 18zm15 0 7-13 8 13z"/>',
-  '<path d="M5 33V7l10 10V7l10 10V7l9 9v17L24 23v10L14 23v10z"/>',
-  '<path d="M8 6h6v28H8zm8 13L26 6h8L23 19l11 15h-8z"/>',
-  '<circle cx="14" cy="22" r="8"/><circle cx="27" cy="24" r="7"/><path d="M14 14Q18 2 30 7Q27 15 14 14"/>',
-  '<path d="M8 32V7h24v6H15v6h12v6H15v7z"/>',
-  '<path d="M3 18Q9 7 20 14T37 12V5H3zm0 9Q9 16 20 23T37 21v7Q27 36 20 30T3 34z"/>',
-  '<path d="M4 31V9h6l10 13L30 9h6v22h-6V19L20 32 10 19v12z"/>',
-  '<circle cx="20" cy="20" r="12"/><path stroke="currentColor" stroke-width="3" d="M20 0v4M20 36v4M0 20h4m32 0h4"/>',
-];
-function logo(l, big = false) {
-  const k = l.id - 1,
-    palette = [
-      "#224c79",
-      "#6c6f59",
-      "#1a7369",
-      "#b74e48",
-      "#916841",
-      "#256699",
-      "#4b6042",
-      "#bc6731",
-      "#55558b",
-      "#265c57",
-      "#836373",
-      "#905437",
-    ];
-  const bg = palette[k % palette.length];
-  if (k >= marks.length) {
-    const initials = l.info.company
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((w) => Array.from(w)[0])
-      .join("");
-    return `<span class="logo monogram ${big ? "big" : ""}" aria-hidden="true" style="background:${bg}">${E(initials.toUpperCase())}</span>`;
-  }
-  return `<span class="logo ${big ? "big" : ""}" style="background:${bg};color:white"><svg viewBox="0 0 40 40" fill="currentColor">${marks[k % marks.length]}</svg></span>`;
-}
 let view,
   selected = 0,
   screen = "home",
@@ -310,10 +271,10 @@ const highFit = (l) =>
 const matchFilter = (l, key) =>
   !key || (key === "high" ? highFit(l) : stage(l) === key);
 const quickViews = [
-  ["", "候補企業", "offices", "社"],
-  ["high", "高適合", "target", "社"],
-  ["draft", "下書き", "pencil", "件"],
-  ["blocked", "要確認", "alert", "社"],
+  ["", "すべて"],
+  ["high", "高適合"],
+  ["draft", "下書き"],
+  ["blocked", "要確認"],
 ];
 const condition = (key) =>
   quickViews.find(([k]) => k === key)?.[1] || states[key];
@@ -324,36 +285,11 @@ function updateQuickViews() {
       "aria-pressed",
       screen === "home" && filter === b.dataset.key,
     );
-  for (const b of document.querySelectorAll("[data-act=market]"))
-    b.setAttribute(
-      "aria-pressed",
-      screen === "home" && region === b.dataset.region,
-    );
 }
-function renderMarkets() {
-  const totals = new Map();
-  for (const {
-    info: { country: code },
-  } of view.leads)
-    totals.set(code, (totals.get(code) || 0) + 1);
-  const ordered = [...totals].sort((a, b) => b[1] - a[1]);
-  $("markets").innerHTML =
-    `<div class="rail-label">国・地域</div>` +
-    ordered
-      .slice(0, 5)
-      .map(([code, n]) =>
-        btn(
-          "market",
-          flag(code) + `<small>${n}</small>`,
-          null,
-          "",
-          `data-region="${E(code)}"`,
-        ),
-      )
-      .join("") +
-    btn("regions", "すべての国・地域" + icon("next", 15), "globe", "more");
-}
-const tone = (s) => (s >= 80 ? "good" : s >= 60 ? "mid" : "low");
+const products = {
+  arita: { region: "佐賀県 有田町", place: "Arita, Saga", mark: "有田焼" },
+  yame: { region: "福岡県 八女市", place: "Yame, Fukuoka", mark: "八女茶" },
+};
 function hasUnsavedChanges() {
   if ($("save") && !$("save").disabled) return true;
   if (!$("notes")) return false;
@@ -368,33 +304,37 @@ window.addEventListener("beforeunload", (event) => {
 function render() {
   document.body.classList.toggle("inspecting", inspecting);
   $("nav").innerHTML = [
-    ["home", "リード探索", "compass"],
-    ["board", "案件ボード", "board"],
-    ["ready", "承認済み", "check"],
+    ["home", "リード探索"],
+    ["board", "案件ボード"],
+    ["ready", "承認済み"],
   ]
-    .map(([s, t, i]) =>
+    .map(([s, t]) =>
       btn(
         s,
         t +
           (s === "ready"
             ? `<span class="num">${approved().length}</span>`
             : ""),
-        i,
+        null,
         screen === s ? "active" : "",
         `title="${t}" ${screen === s ? 'aria-current="page"' : ""}`,
       ),
     )
     .join("");
-  $("guide").innerHTML = icon("help", 18) + "<span>使い方ガイド</span>";
-  renderMarkets();
+  $("guide").innerHTML = icon("help", 18) + "<span>使い方</span>";
   $("mode").textContent = offline
     ? "オフライン版  ·  Rust / WebAssembly"
     : "Rust / SQLite  ·  " + (view.llm ? "クラウド生成対応" : "ローカル分析");
-  const title = {
-    home: "海外リード探索",
-    board: "案件ボード",
-    ready: "承認済みリスト",
-  }[screen];
+  const product = products[view.product];
+  document.body.dataset.product = view.product;
+  $("hero").innerHTML = `
+    <div class="product">
+      <div class="origin">${product.region}<span lang="en">${product.place}</span></div>
+      <h1>${E(view.title)}</h1>
+      ${btn("product", "商材を切り替える" + icon("down", 14), null, "plain switch", `aria-label="${E(view.title)}、商材を切り替える"`)}
+    </div>
+    <div class="plate" aria-hidden="true"></div>
+    <div class="seal" aria-hidden="true">${product.mark}</div>`;
   const action =
     screen === "ready"
       ? btn(
@@ -405,40 +345,28 @@ function render() {
           approved().length ? "" : "disabled",
         )
       : btn("import", "企業を追加", "plus", "primary import");
-  $("hero").innerHTML = `
-    <div class="page-title">
-      <h1>${title}</h1>
-      ${btn("product", E(view.title) + icon("down", 15), "cube", "switch")}
-      ${action}
-    </div>
-    <div class="metrics panel" role="group" aria-label="企業リストのクイック絞り込み">
-      ${quickViews
-        .map(([key, label, sym, unit]) =>
-          btn(
-            "quick",
-            `<span class="stat-icon">${icon(sym, 21)}</span><span>${label}<strong>${view.leads.filter((l) => matchFilter(l, key)).length}<small>${unit}</small></strong></span>`,
-            null,
-            "metric",
-            `data-key="${key}" title="${label}を表示"`,
-          ),
-        )
-        .join("")}
-    </div>`;
-  updateQuickViews();
-  if (screen === "board") return board();
+  if (screen === "board") return board(action);
+  const filters =
+    screen === "home"
+      ? `<div class="quick" role="group" aria-label="企業リストのクイック絞り込み">
+    ${quickViews.map(([key, label]) => btn("quick", `${label}<strong>${view.leads.filter((l) => matchFilter(l, key)).length}</strong>`, null, "plain", `data-key="${key}"`)).join("")}
+    </div>${btn("regions", "国・地域" + icon("down", 14), null, "plain regions")}`
+      : "<small>現在の商材の承認済み提案を全件出力します。</small>";
   $("app").innerHTML = `
     <div class="split">
-      <section class="panel left">
+      <section class="left">
         <div class="toolbar">
           <h2>${screen === "ready" ? "承認済み" : "企業リスト"} <span id="num" aria-live="polite"></span></h2>
           <div class="tools">
             <label class="search">${icon("search", 17)}<input type="search" id="search" value="${E(search)}" placeholder="企業名で検索" aria-label="企業名で検索" aria-keyshortcuts="/"><kbd>/</kbd></label>
-            ${btn("filter", "<span>絞り込み</span>", "filter", "refine", 'aria-label="絞り込み" title="絞り込み"')}
+            ${btn("filter", "", "filter", "refine", 'aria-label="絞り込み" title="絞り込み"')}
+            ${action}
           </div>
         </div>
+        <div class="filters">${filters}</div>
         <div id="list"></div>
       </section>
-      <aside class="panel" id="detail" aria-label="企業詳細"></aside>
+      <aside id="detail" aria-label="企業詳細"></aside>
     </div>`;
   $("search").oninput = (e) => {
     if (hasUnsavedChanges()) {
@@ -466,29 +394,34 @@ function list() {
     selected = leads[0]?.id;
     tab = "analysis";
   }
-  $("num").textContent = leads.length;
+  $("num").textContent = leads.length + " 社";
   updateQuickViews();
   document
     .querySelector(".refine")
     .classList.toggle("on", !!region || !!filter);
   const applied = [
     region && (country[region] || region),
-    filter && condition(filter),
+    filter &&
+      (screen === "ready" || !quickViews.some(([key]) => key === filter)) &&
+      condition(filter),
   ].filter(Boolean);
   $("list").innerHTML =
     (applied.length
       ? `<button class="clear" data-act="unfilter" title="絞り込みを解除">${E(applied.join(" / "))} ${icon("cross", 14)}</button>`
       : "") +
-    `<div class="row labels"><span>企業名</span><span>国・地域</span><button data-act="sort" class="plain">適合度${icon(reverse ? "up" : "sort", 14)}</button><span>ステータス</span><span></span></div>` +
+    `<div class="row labels"><span>企業名</span><span>国・地域</span><button data-act="sort" class="plain">適合度${icon(reverse ? "up" : "sort", 13)}</button><span>ステータス</span><span></span></div>` +
     (leads.length
       ? leads
           .map(
             (
               l,
+              index,
             ) => `<button class="row lead ${l.id === selected ? "selected" : ""}" data-act="select" data-id="${l.id}" aria-pressed="${l.id === selected}">
- <span class="firm">${logo(l)}<span><b>${E(l.info.company)}</b><small><span class="compact-country">${E(country[l.info.country] || l.info.country)}</span><span class="lead-channel">${channel[l.info.channel]}</span></small></span></span>
- <span class="country">${flag(l.info.country)}</span><span class="score ${tone(l.ai.score)}">${l.ai.score}<span><i style="width:${l.ai.score}%"></i></span></span>
- <span>${status(l)}</span>${icon("next", 16)}</button>`,
+          <span class="firm"><span class="serial" aria-hidden="true">${String(index + 1).padStart(2, "0")}</span><span><b>${E(l.info.company)}</b><small><span class="compact-country">${E(country[l.info.country] || l.info.country)}</span><span class="lead-channel">${channel[l.info.channel]}</span></small></span></span>
+          <span class="country">${flag(l.info.country)}</span>
+          <span class="score">${l.ai.score}<span><i style="width:${l.ai.score}%"></i></span></span>
+          <span>${status(l)}</span>${icon("arrow", 18)}
+        </button>`,
           )
           .join("")
       : `<div class="empty">${icon("search", 30)}<h3>${screen === "ready" && !approved().length ? "承認済みの提案はありません" : "一致する企業はありません"}</h3>${btn("home", "リード探索に戻る")}</div>`);
@@ -512,17 +445,27 @@ function detail() {
       ${btn("prev", "", "back", "plain", 'aria-label="前の企業" ' + (selected === sequence[0] ? "disabled" : ""))}
       ${btn("next", "", "next", "plain", 'aria-label="次の企業" ' + (selected === sequence.at(-1) ? "disabled" : ""))}
     </div>
-    <div class="identity">${logo(l, true)}<div><h2>${E(c.company)}</h2><div class="meta">${flag(c.country)} <i></i>${channel[c.channel]}</div></div>
- <button class="ring ${tone(a.score)}" data-act="breakdown" aria-label="適合度の内訳" style="--score:${a.score}%"><b>${a.score}</b><small>適合度</small></button></div>
- <div class="tabs">${[
-   ["analysis", "適合分析", "spark"],
-   ["mail", "英文メール", "mail"],
-   ["note", "活動記録", "note"],
- ]
-   .map(([k, t, i]) =>
-     btn(k, t, i, tab === k ? "active" : "", `aria-pressed="${tab === k}"`),
-   )
-   .join("")}</div>
+    <div class="identity">
+      <div><h2>${E(c.company)}</h2><div class="meta">${flag(c.country)} <i></i>${channel[c.channel]} <i></i>${status(l)}</div></div>
+      <button class="rating plain" data-act="breakdown" aria-label="適合度の内訳">
+        <span><b>${a.score}</b> / 100</span><small>スコア内訳 ${icon("next", 12)}</small>
+      </button>
+    </div>
+    <div class="tabs">${[
+      ["analysis", "適合分析"],
+      ["mail", "英文メール"],
+      ["note", "活動記録"],
+    ]
+      .map(([k, t]) =>
+        btn(
+          k,
+          t,
+          null,
+          tab === k ? "active" : "",
+          `aria-pressed="${tab === k}"`,
+        ),
+      )
+      .join("")}</div>
  <div class="content">${tab === "analysis" ? analysis(l) : tab === "mail" ? mail(l) : notes(w)}</div>`;
   if ($("body")) {
     const dirty = () => {
@@ -552,30 +495,21 @@ function analysis(l) {
       "</mark>" +
       E(a.quote.slice(end))
     : E(a.quote);
-  return `<section class="insight"><div class="heading"><h3>${icon("spark", 19)} AI 分析サマリー</h3>${btn("breakdown", "スコア内訳" + icon("next", 14), null, "plain small")}</div>
- <p class="summary">${E(a.reason)}</p>
- <div class="tags">${[
-   a.hit ? "商材一致" : "",
-   a.points[1] === 25 ? "卸売チャネル" : "",
-   a.points[2] === 15 ? "日本商材の取扱い" : "",
-   a.points[4] >= 15 ? "仕入意欲あり" : "",
- ]
-   .filter(Boolean)
-   .map((t) => `<span>${icon("tick", 14)}${t}</span>`)
-   .join("")}</div></section>
- <div class="heading"><h3>${icon("link", 17)} 判定の根拠</h3>${btn("source", "原文を確認" + icon("next", 14), null, "plain small")}</div>
- <blockquote>“${q}”<cite>${icon("note", 14)}${E(c.source)}</cite></blockquote>
+  return `
+    <div class="heading"><h3>判定の根拠</h3>${btn("source", "原文を確認" + icon("next", 13), null, "plain small")}</div>
+    <blockquote lang="en">“${q}”<cite>${E(c.source)}</cite></blockquote>
+    <section class="insight"><h3>提案のポイント</h3><p class="summary">${E(a.reason)}</p></section>
  <div class="contact">${icon("mail", 17)} <span>${E(c.email || "メールアドレス未登録")}</span>${c.email ? btn("copyEmail", "", "file", "plain", 'title="アドレスをコピー" aria-label="アドレスをコピー"') : ""}</div>
  ${w.status === "approved" ? btn("print", "営業シートを印刷 / PDF", "note", "full") : ""}
  ${a.issue ? `<p class="risk">${E(a.issue)}。提案作成は停止中です。</p>` : ""}
- <div class="actions">${w.status === "hold" ? btn("restore", "保留を解除", "back", "grow") : btn("hold", "保留", "pause") + (w.body ? btn("mail", w.status === "approved" ? "承認済みメールを表示" : "下書きを開く", "mail", "primary grow") : btn("draft", "英文メールを作成", "spark", "primary grow", a.issue ? "disabled" : ""))}</div>`;
+ <div class="actions">${w.status === "hold" ? btn("restore", "保留を解除", "back", "grow") : btn("hold", "保留", "pause") + (w.body ? btn("mail", w.status === "approved" ? "承認済みメールを表示" : "下書きを開く", "mail", "primary grow") : btn("draft", "英文メールを作成", "mail", "primary grow", a.issue ? "disabled" : ""))}</div>`;
 }
 function mail(l) {
   const { ai: a, work: w, info: c } = l;
   if (a.issue || w.status === "hold")
     return `<div class="empty">${icon("pause", 32)}<p>${E(a.issue || "保留中です")}</p>${btn("analysis", "分析に戻る", "back")}</div>`;
   return `<div class="heading"><h3>提案の目的</h3><small>${E(w.method || "ローカル提案")}</small></div>
- <div class="inline"><select id="style" aria-label="提案の目的">${options({ catalog: "カタログのご案内", sample: "サンプルのご提案", intro: "仕入担当者のご紹介" }, style)}</select>${btn("draft", w.body ? "再作成" : "作成", "spark")}${view.llm ? btn("cloud", "AI 生成") : ""}</div>
+ <div class="inline"><select id="style" aria-label="提案の目的">${options({ catalog: "カタログのご案内", sample: "サンプルのご提案", intro: "仕入担当者のご紹介" }, style)}</select>${btn("draft", w.body ? "再作成" : "作成", "mail")}${view.llm ? btn("cloud", "AI 生成") : ""}</div>
  <details><summary>原文と照合する</summary><q>${E(c.evidence)}</q></details>
  ${
    !w.body
@@ -603,7 +537,7 @@ function notes(w) {
      : "<small>まだ活動はありません</small>"
  }`;
 }
-function board() {
+function board(action) {
   const lanes = [
     ["new", "未対応", "新しい企業を追加すると、ここに表示されます。"],
     [
@@ -623,7 +557,7 @@ function board() {
     ],
   ];
   $("app").innerHTML =
-    '<div class="board">' +
+    `<div class="toolbar"><h2>案件ボード</h2>${action}</div><div class="board">` +
     lanes
       .map(([key, label, help]) => {
         const cards = view.leads.filter(
@@ -633,7 +567,7 @@ function board() {
           cards
             .map(
               (l) => `<button data-act="open" data-id="${l.id}">
-          <span class="firm">${logo(l)}<span><b>${E(l.info.company)}</b><small>${E(country[l.info.country] || l.info.country)} · 適合度 ${l.ai.score}</small></span></span>
+          <span class="firm"><span><b>${E(l.info.company)}</b><small>${E(country[l.info.country] || l.info.country)} · 適合度 ${l.ai.score}</small></span></span>
           ${key === "hold" ? `<small class="reason ${stage(l)}">${stage(l) === "hold" ? "保留中" : E(l.ai.issue)}</small>` : ""}
           ${l.work.due ? `<small>${icon("calendar", 14)} ${E(l.work.due)}</small>` : ""}
           ${l.work.notes ? `<div>${E(l.work.notes.slice(0, 80))}</div>` : ""}
@@ -691,7 +625,7 @@ function pop(key, l) {
                 `<small>${view.leads.filter((l) => l.info.country === code).length}</small>`,
               null,
               "",
-              `data-region="${E(code)}"`,
+              `data-region="${E(code)}" aria-pressed="${region === code}"`,
             ),
           )
           .join("")}</div>`,
@@ -707,8 +641,8 @@ function pop(key, l) {
             btn(
               k,
               `<span>${n}<small>${t}</small></span>${view.product === k ? icon("tick") : ""}`,
-              "cube",
-              "productline",
+              null,
+              `productline ${k}`,
             ),
           )
           .join("")}`,
@@ -724,7 +658,7 @@ function pop(key, l) {
     case "guide":
       return modal(
         "Minato の使い方",
-        `<p>有田焼の海外販路を探す、架空の商社の営業担当者としてお試しください。</p><ol><li>候補企業の適合度と引用元を確認。商材を八女抹茶に変えると優先順位が変わります。画面上部の件数を押すと企業を絞り込めます。</li><li>英文メールを作成。目的を変更し、下書きを編集して内容を確認します。</li><li>承認した提案を CSV に出力。活動記録からフォロー予定も残せます。</li></ol><p>キーボードでは / で検索、企業を選んだ後に ↑ ↓ で前後の企業を確認できます。</p><p>データは架空です。ローカルでは機械学習で順位付けし、抜粋と定型文を組み合わせます。生成 AI はサーバーの設定時のみ利用できます。</p>${btn("close", "始める", "arrow", "primary full")}`,
+        `<p>有田焼の海外販路を探す、架空の商社の営業担当者としてお試しください。</p><ol><li>候補企業の適合度と引用元を確認。商材を八女抹茶に変えると優先順位が変わります。企業リストの条件を押すと企業を絞り込めます。</li><li>英文メールを作成。目的を変更し、下書きを編集して内容を確認します。</li><li>承認した提案を CSV に出力。活動記録からフォロー予定も残せます。</li></ol><p>キーボードでは / で検索、企業を選んだ後に ↑ ↓ で前後の企業を確認できます。</p><p>データは架空です。ローカルでは機械学習で順位付けし、抜粋と定型文を組み合わせます。生成 AI はサーバーの設定時のみ利用できます。</p>${btn("close", "始める", "arrow", "primary full")}`,
       );
     case "settings":
       return modal(
@@ -1018,7 +952,7 @@ function manualLead() {
  <label class="field">出典名<input id="add-source" placeholder="River / Buyer brief"></label>
  <label class="field">企業紹介・仕入情報の原文（英語）<textarea id="add-evidence" maxlength="1200" rows="4" placeholder="We import Japanese tableware for restaurants."></textarea></label>
  <small>公開情報を確認のうえ、個人情報を含まないサンプルを使用してください。</small>
- <div class="actions">${btn("import", "CSV 取込")}${btn("register", "登録して分析", "spark", "primary grow")}</div>`,
+ <div class="actions">${btn("import", "CSV 取込")}${btn("register", "登録して分析", "tick", "primary grow")}</div>`,
   );
 }
 function printLead(l) {

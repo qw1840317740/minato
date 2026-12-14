@@ -10,11 +10,14 @@ def enc(file):
 
 
 wasm = enc("target/wasm32-unknown-unknown/release/minato.wasm")
-css = (root / "web/style.css").read_text().replace('url("port.webp")', 'var(--port)')
-style = ':root{--port:url("data:image/webp;base64,' + enc("web/port.webp") + '")}'
+css = (root / "web/style.css").read_text()
+for product in ("arita", "yame"):
+    url = f'url("{product}.webp")'
+    assert url in css
+    css = css.replace(url, 'url("data:image/webp;base64,' + enc(f"web/{product}.webp") + '")')
 js = (root / "web/app.js").read_text()
 html = (root / "web/index.html").read_text().replace(
-    '<link rel="stylesheet" href="style.css" />', '<style>' + style + css + '</style>'
+    '<link rel="stylesheet" href="style.css" />', '<style>' + css + '</style>'
 )
 config = 'window.MINATO_WASM="' + wasm + '";window.MINATO_CSV="' + enc("data/example.csv") + '";'
 html = html.replace('<script src="app.js"></script>', '<script>' + config + '</script><script>' + js + '</script>')

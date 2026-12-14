@@ -254,11 +254,20 @@ async fn main() {
             }),
         )
         .route(
-            "/port.webp",
+            "/arita.webp",
             get(|| async {
                 (
                     [(header::CONTENT_TYPE, "image/webp")],
-                    include_bytes!("../web/port.webp").as_slice(),
+                    include_bytes!("../web/arita.webp").as_slice(),
+                )
+            }),
+        )
+        .route(
+            "/yame.webp",
+            get(|| async {
+                (
+                    [(header::CONTENT_TYPE, "image/webp")],
+                    include_bytes!("../web/yame.webp").as_slice(),
                 )
             }),
         )

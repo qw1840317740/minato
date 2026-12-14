@@ -30,7 +30,16 @@ def walkthrough(browser, url, offline, temp, snapshots):
     else:
         page.goto(url)
     click = lambda name: page.locator(f'[data-act="{name}"]:visible').first.click()
+    def check_plate():
+        assert page.locator(".plate").evaluate("""async el => {
+            const img = new Image();
+            img.src = getComputedStyle(el).backgroundImage.slice(5, -2);
+            await img.decode();
+            return img.naturalWidth > 0;
+        }""")
+
     expect(page.locator(".lead")).to_have_count(14)
+    check_plate()
     expect(page.locator("#detail h2")).to_have_text("Atlas Table Co.")
     assert page.evaluate("document.documentElement.scrollWidth") == 1440
     if snapshots and not offline:
@@ -58,11 +67,18 @@ def walkthrough(browser, url, offline, temp, snapshots):
     click("close")
     click("product")
     click("yame")
-    expect(page.locator(".switch")).to_contain_text("八女")
+    expect(page.locator("#hero h1")).to_contain_text("八女")
     expect(page.locator("#detail h2")).not_to_have_text("Atlas Table Co.")
+    check_plate()
+    if snapshots and not offline:
+        page.wait_for_selector("#toast:not(.show)", state="attached")
+        page.wait_for_timeout(250)
+        page.mouse.move(0, 0)
+        page.wait_for_timeout(200)
+        page.screenshot(path=ROOT / "docs/yame.png")
     click("product")
     click("arita")
-    expect(page.locator(".switch")).to_contain_text("有田焼")
+    expect(page.locator("#hero h1")).to_contain_text("有田焼")
     page.locator("#search").fill("Halcyon")
     expect(page.locator('[data-act="draft"]')).to_be_disabled()
     page.locator("#search").fill("")
@@ -140,7 +156,7 @@ def walkthrough(browser, url, offline, temp, snapshots):
     click("settings")
     click("reset")
     expect(page.locator(".lead")).to_have_count(14)
-    for width in [360,390,768,1024,1280]:
+    for width in [320,360,390,560,561,768,940,1024,1280]:
         page.set_viewport_size({"width":width,"height":850})
         assert page.evaluate("document.documentElement.scrollWidth") == width
     assert not errors, errors
