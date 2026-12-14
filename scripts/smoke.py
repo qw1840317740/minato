@@ -35,6 +35,18 @@ def walkthrough(browser, url, offline, temp, snapshots):
     assert page.evaluate("document.documentElement.scrollWidth") == 1440
     if snapshots and not offline:
         page.screenshot(path=ROOT / "docs/home.png")
+        click("board")
+        page.screenshot(path=ROOT / "docs/board.png")
+        click("home")
+        page.set_viewport_size({"width": 390, "height": 825})
+        page.screenshot(path=ROOT / "docs/mobile.png")
+        page.fill("#search", "Halcyon")
+        page.locator(".lead").first.click()
+        expect(page.locator("#detail .risk")).to_be_visible()
+        page.screenshot(path=ROOT / "docs/refusal.png")
+        click("return")
+        page.fill("#search", "")
+        page.set_viewport_size({"width": 1440, "height": 950})
     if not offline:
         stale = context.request.get(url + "/api/workspace").json()["view"]["revision"]
         response = context.request.post(url + "/api/action",
@@ -67,7 +79,9 @@ def walkthrough(browser, url, offline, temp, snapshots):
     if snapshots and not offline:
         page.wait_for_selector("#toast:not(.show)",state="attached")
         page.wait_for_timeout(250)
+        page.set_viewport_size({"width": 1440, "height": 1400})
         page.locator("#detail").screenshot(path=ROOT / "docs/mail.png")
+        page.set_viewport_size({"width": 1440, "height": 950})
     page.check("#review")
     click("approve")
     expect(page.locator("nav .num")).to_have_text("1")

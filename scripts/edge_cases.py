@@ -56,6 +56,13 @@ def unsaved_changes(context, page):
     expect(page.locator(".event")).to_have_count(1)
     page.click('[data-act="analysis"]')
     assert len(dialogs) == 1
+    page.click('[data-act="note"]')
+    page.fill("#notes", "画面を切り替えても内容を保つ")
+    page.set_viewport_size({"width": 390, "height": 760})
+    expect(page.locator("#notes")).to_be_visible()
+    expect(page.locator("#notes")).to_have_value("画面を切り替えても内容を保つ")
+    page.click('[data-act="record"]')
+    expect(page.locator(".event")).to_have_count(2)
 
 
 def primary_contrast(context, page):
@@ -75,15 +82,69 @@ def mobile_country(context, page):
     for width in [320, 360, 390, 560, 561, 768, 1024, 1440]:
         page.set_viewport_size({"width": width, "height": 800})
         assert page.evaluate("document.documentElement.scrollWidth") == width, width
+        assert page.locator(".rail").evaluate("el => el.scrollWidth <= el.clientWidth + 1"), width
         first = page.locator(".lead").first
         assert "アメリカ" in first.inner_text(), f"Missing country at {width}px"
         assert first.locator("small").evaluate("el => el.scrollWidth <= el.clientWidth"), width
 
 
+def quick_filters(context, page):
+    page.set_viewport_size({"width": 1400, "height": 900})
+    page.click('[data-key="high"]')
+    expect(page.locator(".lead")).to_have_count(5)
+    assert "Halcyon" not in page.locator("#list").inner_text()
+    page.click('[data-region="US"]')
+    expect(page.locator(".lead")).to_have_count(1)
+    expect(page.locator("#detail h2")).to_have_text("Atlas Table Co.")
+    page.click('[data-key=""]')
+    expect(page.locator(".lead")).to_have_count(14)
+    page.click('[data-act="hold"]')
+    expect(page.locator('[data-key="high"] strong')).to_contain_text("4")
+    page.click('[data-key="blocked"]')
+    expect(page.locator(".lead")).to_have_count(6)
+    expect(page.locator(".lead .blocked")).to_have_count(6)
+    page.click('[data-act="board"]')
+    expect(page.locator(".lane").last.locator("button")).to_have_count(7)
+    expect(page.locator(".lane").first.locator("button")).to_have_count(7)
+
+
+def lead_navigation(context, page):
+    page.keyboard.press("/")
+    expect(page.locator("#search")).to_be_focused()
+    page.locator(".lead").first.click()
+    page.keyboard.press("ArrowDown")
+    expect(page.locator("#detail h2")).to_have_text("Kanso Supply")
+    page.keyboard.press("ArrowUp")
+    expect(page.locator("#detail h2")).to_have_text("Atlas Table Co.")
+    page.set_viewport_size({"width": 375, "height": 660})
+    expect(page.locator("#detail")).not_to_be_visible()
+    for link in page.locator("nav button").all():
+        expect(link).to_be_in_viewport()
+    row = page.locator(".lead").nth(9)
+    row.scroll_into_view_if_needed()
+    offset = page.evaluate("scrollY")
+    assert offset > 0
+    row.click()
+    expect(page.locator(".left")).not_to_be_visible()
+    expect(page.locator("#detail")).to_be_visible()
+    page.click('[data-act="next"]')
+    expect(page.locator(".position")).to_have_text("11 / 14")
+    page.click('[data-act="prev"]')
+    page.click('[data-act="return"]')
+    expect(row).to_be_in_viewport()
+    expect(row).to_have_attribute("aria-pressed", "true")
+    assert abs(page.evaluate("scrollY") - offset) < 2
+    page.click('[data-act="board"]')
+    page.locator(".lane").last.locator("button").first.click()
+    expect(page.locator(".risk")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.locator(".left")).to_be_visible()
+
+
 def run(browser, url):
     failures = []
     for mode, address in [("server", url), ("offline", "http://localhost/Minato.html")]:
-        for check in (stale_tab, stale_print, unsaved_changes, mobile_country, primary_contrast):
+        for check in (stale_tab, stale_print, unsaved_changes, mobile_country, primary_contrast, quick_filters, lead_navigation):
             with browser.new_context() as context:
                 if mode == "offline":
                     context.route("**/*", lambda route: route.fulfill(path=ROOT / "Minato.html"))

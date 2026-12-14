@@ -9,6 +9,17 @@ const E = (s) =>
       ],
   );
 const icons = {
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  offices:
+    '<rect x="5" y="3" width="11" height="18" rx="1"/><path d="M2 21h20M16 10h4v11M9 7h3M9 11h3M9 15h3M10 18v3"/>',
+  alert:
+    '<path d="M10.2 4.3 2.5 18a2 2 0 0 0 1.8 3h15.4a2 2 0 0 0 1.8-3L13.8 4.3a2.1 2.1 0 0 0-3.6 0Z"/><path d="M12 10v4m0 3v.1"/>',
+  pencil:
+    '<path d="M13 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6M9 15l1-4 8-8a2.2 2.2 0 0 1 3 3l-8 8-4 1Z"/>',
+  globe:
+    '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3C6 8 6 16 12 21 18 16 18 8 12 3Z"/>',
+  check: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+  up: '<path d="M12 21V4m6 6-6-6-6 6"/>',
   compass:
     '<circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5z"/>',
   board:
@@ -98,7 +109,7 @@ const marks = [
   '<circle cx="20" cy="20" r="12"/><path stroke="currentColor" stroke-width="3" d="M20 0v4M20 36v4M0 20h4m32 0h4"/>',
 ];
 function logo(l, big = false) {
-  let k = l.id - 1,
+  const k = l.id - 1,
     palette = [
       "#224c79",
       "#6c6f59",
@@ -114,6 +125,14 @@ function logo(l, big = false) {
       "#905437",
     ];
   const bg = palette[k % palette.length];
+  if (k >= marks.length) {
+    const initials = l.info.company
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((w) => Array.from(w)[0])
+      .join("");
+    return `<span class="logo monogram ${big ? "big" : ""}" aria-hidden="true" style="background:${bg}">${E(initials.toUpperCase())}</span>`;
+  }
   return `<span class="logo ${big ? "big" : ""}" style="background:${bg};color:white"><svg viewBox="0 0 40 40" fill="currentColor">${marks[k % marks.length]}</svg></span>`;
 }
 let view,
@@ -125,6 +144,9 @@ let view,
   filter = "",
   reverse = false,
   style = "catalog",
+  sequence = [],
+  inspecting = false,
+  listScroll = 0,
   toastTimer,
   mutating = false;
 const offline = !!window.MINATO_WASM;
@@ -142,9 +164,7 @@ const storeKey = "minato-local-v1";
 // against this snapshot, including for read-only exports from a stale tab.
 function runOffline(request) {
   const state = storage ? JSON.parse(storage.getItem(storeKey)) : memoryState;
-  const bytes = new TextEncoder().encode(
-    JSON.stringify({ state, request }),
-  );
+  const bytes = new TextEncoder().encode(JSON.stringify({ state, request }));
   const ptr = wasm.input(bytes.length);
   new Uint8Array(wasm.memory.buffer, ptr, bytes.length).set(bytes);
   const len = wasm.run();
@@ -158,7 +178,9 @@ function runOffline(request) {
       try {
         storage.setItem(storeKey, JSON.stringify(res.state));
       } catch {
-        throw Error("保存できません。ブラウザの空き容量や設定を確認してください");
+        throw Error(
+          "保存できません。ブラウザの空き容量や設定を確認してください",
+        );
       }
     } else {
       memoryState = res.state;
@@ -182,9 +204,10 @@ async function api(request, cloud = false) {
         notify("このブラウザでは、タブを閉じるとデータが消えます");
       }
     }
-    res = storage && navigator.locks
-      ? await navigator.locks.request(storeKey, () => runOffline(request))
-      : runOffline(request);
+    res =
+      storage && navigator.locks
+        ? await navigator.locks.request(storeKey, () => runOffline(request))
+        : runOffline(request);
   } else {
     const response = await fetch(
       request ? "/api/action" : "/api/workspace",
@@ -226,9 +249,13 @@ async function act(action, args = {}, cloud = false) {
     $("modal").close();
     if (["reset", "product", "import"].includes(action)) {
       resetList();
-      if (action === "import" && !msg.startsWith("0 "))
+      if (action === "import" && !msg.startsWith("0 ")) {
         selected = Math.max(...view.leads.map((l) => l.id));
+        inspecting = matchMedia("(max-width: 939px)").matches;
+        listScroll = 0;
+      }
     }
+    if (inspecting && action !== "note") window.scrollTo(0, 0);
     if (action === "draft" || action === "save") {
       tab = "mail";
       filter = "";
@@ -241,6 +268,7 @@ async function act(action, args = {}, cloud = false) {
     if (["save", "draft"].includes(action) && screen === "ready")
       screen = "home";
     render();
+    if (action === "import" && !inspecting) focusLead();
     notify(msg);
   } catch (e) {
     if ($("modal").open) {
@@ -253,6 +281,7 @@ async function act(action, args = {}, cloud = false) {
 }
 function resetList() {
   selected = 0;
+  inspecting = false;
   screen = "home";
   tab = "analysis";
   search = region = filter = "";
@@ -270,14 +299,61 @@ function download(name, text) {
 }
 const btn = (act, label, sym, css = "", attrs = "") =>
   `<button class="${css}" data-act="${act}" ${attrs}>${sym ? icon(sym) : ""}${label}</button>`;
+const stage = (l) =>
+  l.work.status === "new" && l.ai.issue ? "blocked" : l.work.status;
 const status = (l) => {
-  let s = l.work.status;
-  return s === "new" && l.ai.issue
-    ? '<span class="status blocked">要確認</span>'
-    : `<span class="status ${s}">${states[s]}</span>`;
+  const key = stage(l);
+  return `<span class="status ${key}">${key === "blocked" ? "要確認" : states[key]}</span>`;
 };
+const highFit = (l) =>
+  l.ai.score >= 80 && !l.ai.issue && l.work.status !== "hold";
+const matchFilter = (l, key) =>
+  !key || (key === "high" ? highFit(l) : stage(l) === key);
+const quickViews = [
+  ["", "候補企業", "offices", "社"],
+  ["high", "高適合", "target", "社"],
+  ["draft", "下書き", "pencil", "件"],
+  ["blocked", "要確認", "alert", "社"],
+];
+const condition = (key) =>
+  quickViews.find(([k]) => k === key)?.[1] || states[key];
+
+function updateQuickViews() {
+  for (const b of document.querySelectorAll("[data-act=quick]"))
+    b.setAttribute(
+      "aria-pressed",
+      screen === "home" && filter === b.dataset.key,
+    );
+  for (const b of document.querySelectorAll("[data-act=market]"))
+    b.setAttribute(
+      "aria-pressed",
+      screen === "home" && region === b.dataset.region,
+    );
+}
+function renderMarkets() {
+  const totals = new Map();
+  for (const {
+    info: { country: code },
+  } of view.leads)
+    totals.set(code, (totals.get(code) || 0) + 1);
+  const ordered = [...totals].sort((a, b) => b[1] - a[1]);
+  $("markets").innerHTML =
+    `<div class="rail-label">国・地域</div>` +
+    ordered
+      .slice(0, 5)
+      .map(([code, n]) =>
+        btn(
+          "market",
+          flag(code) + `<small>${n}</small>`,
+          null,
+          "",
+          `data-region="${E(code)}"`,
+        ),
+      )
+      .join("") +
+    btn("regions", "すべての国・地域" + icon("next", 15), "globe", "more");
+}
 const tone = (s) => (s >= 80 ? "good" : s >= 60 ? "mid" : "low");
-const count = (s) => view.leads.filter((l) => l.work.status === s).length;
 function hasUnsavedChanges() {
   if ($("save") && !$("save").disabled) return true;
   if (!$("notes")) return false;
@@ -290,10 +366,11 @@ window.addEventListener("beforeunload", (event) => {
   event.returnValue = true;
 });
 function render() {
+  document.body.classList.toggle("inspecting", inspecting);
   $("nav").innerHTML = [
     ["home", "リード探索", "compass"],
     ["board", "案件ボード", "board"],
-    ["ready", "承認済み", "box"],
+    ["ready", "承認済み", "check"],
   ]
     .map(([s, t, i]) =>
       btn(
@@ -304,10 +381,12 @@ function render() {
             : ""),
         i,
         screen === s ? "active" : "",
+        `title="${t}" ${screen === s ? 'aria-current="page"' : ""}`,
       ),
     )
     .join("");
-  $("guide").innerHTML = icon("help", 21);
+  $("guide").innerHTML = icon("help", 18) + "<span>使い方ガイド</span>";
+  renderMarkets();
   $("mode").textContent = offline
     ? "オフライン版  ·  Rust / WebAssembly"
     : "Rust / SQLite  ·  " + (view.llm ? "クラウド生成対応" : "ローカル分析");
@@ -316,16 +395,51 @@ function render() {
     board: "案件ボード",
     ready: "承認済みリスト",
   }[screen];
-  $("hero").innerHTML =
-    `<div class="hero-content"><div class="product">${btn("product", E(view.title) + icon("down", 15), "cube", "switch")}</div>
- <h1>${title}</h1><div class="metrics">候補企業 <strong>${view.leads.length}</strong> 社 <i></i> 高適合 <strong>${view.leads.filter((x) => x.ai.score >= 80 && !x.ai.issue).length}</strong> 社 <i></i> 下書き <strong>${count("draft")}</strong> 件</div></div>`;
+  const action =
+    screen === "ready"
+      ? btn(
+          "export",
+          "CSV 出力",
+          "download",
+          "primary",
+          approved().length ? "" : "disabled",
+        )
+      : btn("import", "企業を追加", "plus", "primary import");
+  $("hero").innerHTML = `
+    <div class="page-title">
+      <h1>${title}</h1>
+      ${btn("product", E(view.title) + icon("down", 15), "cube", "switch")}
+      ${action}
+    </div>
+    <div class="metrics panel" role="group" aria-label="企業リストのクイック絞り込み">
+      ${quickViews
+        .map(([key, label, sym, unit]) =>
+          btn(
+            "quick",
+            `<span class="stat-icon">${icon(sym, 21)}</span><span>${label}<strong>${view.leads.filter((l) => matchFilter(l, key)).length}<small>${unit}</small></strong></span>`,
+            null,
+            "metric",
+            `data-key="${key}" title="${label}を表示"`,
+          ),
+        )
+        .join("")}
+    </div>`;
+  updateQuickViews();
   if (screen === "board") return board();
-  $("app").innerHTML =
-    `<div class="split"><section class="panel left"><div class="toolbar"><h2>${screen === "ready" ? "承認済み" : "企業リスト"} <span id="num"></span></h2>
- <div class="tools"><label class="search">${icon("search", 17)}<input id="search" value="${E(search)}" placeholder="企業名で検索" aria-label="企業名で検索"></label>
- ${btn("filter", "", "filter", "square " + (region || filter ? "on" : ""), 'aria-label="絞り込み" title="絞り込み"')}
- ${screen === "ready" ? btn("export", "CSV 出力", "download", "primary", !approved().length ? "disabled" : "") : btn("import", "企業を追加", "upload", "import")}</div></div>
- <div id="list"></div></section><aside class="panel" id="detail"></aside></div>`;
+  $("app").innerHTML = `
+    <div class="split">
+      <section class="panel left">
+        <div class="toolbar">
+          <h2>${screen === "ready" ? "承認済み" : "企業リスト"} <span id="num" aria-live="polite"></span></h2>
+          <div class="tools">
+            <label class="search">${icon("search", 17)}<input type="search" id="search" value="${E(search)}" placeholder="企業名で検索" aria-label="企業名で検索" aria-keyshortcuts="/"><kbd>/</kbd></label>
+            ${btn("filter", "<span>絞り込み</span>", "filter", "refine", 'aria-label="絞り込み" title="絞り込み"')}
+          </div>
+        </div>
+        <div id="list"></div>
+      </section>
+      <aside class="panel" id="detail" aria-label="企業詳細"></aside>
+    </div>`;
   $("search").oninput = (e) => {
     if (hasUnsavedChanges()) {
       e.target.value = search;
@@ -344,24 +458,28 @@ function list() {
       (!search ||
         l.info.company.toLowerCase().includes(search.toLowerCase().trim())) &&
       (!region || l.info.country === region) &&
-      (!filter ||
-        (filter === "high"
-          ? l.ai.score >= 80 && !l.ai.issue
-          : filter === "blocked"
-            ? l.ai.issue
-            : l.work.status === filter)),
+      matchFilter(l, filter),
   );
   if (reverse) leads.reverse();
-  if (!leads.some((l) => l.id === selected)) {
+  sequence = leads.map((l) => l.id);
+  if (!sequence.includes(selected)) {
     selected = leads[0]?.id;
     tab = "analysis";
   }
   $("num").textContent = leads.length;
+  updateQuickViews();
+  document
+    .querySelector(".refine")
+    .classList.toggle("on", !!region || !!filter);
+  const applied = [
+    region && (country[region] || region),
+    filter && condition(filter),
+  ].filter(Boolean);
   $("list").innerHTML =
-    (region || filter
-      ? `<button class="clear" data-act="clear">絞り込みを解除 ${icon("cross", 15)}</button>`
+    (applied.length
+      ? `<button class="clear" data-act="unfilter" title="絞り込みを解除">${E(applied.join(" / "))} ${icon("cross", 14)}</button>`
       : "") +
-    `<div class="row labels"><span>企業名</span><span>国・地域</span><button data-act="sort" class="plain">適合度${icon(reverse ? "down" : "sort", 14)}</button><span>ステータス</span><span></span></div>` +
+    `<div class="row labels"><span>企業名</span><span>国・地域</span><button data-act="sort" class="plain">適合度${icon(reverse ? "up" : "sort", 14)}</button><span>ステータス</span><span></span></div>` +
     (leads.length
       ? leads
           .map(
@@ -377,21 +495,33 @@ function list() {
   detail();
 }
 function detail() {
+  $("detail").scrollTop = 0;
   const l = current();
+  if (!l) inspecting = false;
+  document.body.classList.toggle("inspecting", inspecting);
+  $("detail").hidden = !l;
   if (!l) {
-    $("detail").innerHTML = '<div class="empty">企業を選択してください</div>';
+    $("detail").replaceChildren();
     return;
   }
   let { info: c, ai: a, work: w } = l;
-  $("detail").innerHTML =
-    `<div class="identity">${logo(l, true)}<div><h2>${E(c.company)}</h2><div class="meta">${flag(c.country)} <i></i>${channel[c.channel]}</div></div>
+  $("detail").innerHTML = `<div class="pager">
+      ${btn("return", "企業リスト", "back", "plain return")}
+      <span class="detail-title">企業詳細</span>
+      <span class="position">${sequence.indexOf(selected) + 1} / ${sequence.length}</span>
+      ${btn("prev", "", "back", "plain", 'aria-label="前の企業" ' + (selected === sequence[0] ? "disabled" : ""))}
+      ${btn("next", "", "next", "plain", 'aria-label="次の企業" ' + (selected === sequence.at(-1) ? "disabled" : ""))}
+    </div>
+    <div class="identity">${logo(l, true)}<div><h2>${E(c.company)}</h2><div class="meta">${flag(c.country)} <i></i>${channel[c.channel]}</div></div>
  <button class="ring ${tone(a.score)}" data-act="breakdown" aria-label="適合度の内訳" style="--score:${a.score}%"><b>${a.score}</b><small>適合度</small></button></div>
  <div class="tabs">${[
    ["analysis", "適合分析", "spark"],
    ["mail", "英文メール", "mail"],
    ["note", "活動記録", "note"],
  ]
-   .map(([k, t, i]) => btn(k, t, i, tab === k ? "active" : ""))
+   .map(([k, t, i]) =>
+     btn(k, t, i, tab === k ? "active" : "", `aria-pressed="${tab === k}"`),
+   )
    .join("")}</div>
  <div class="content">${tab === "analysis" ? analysis(l) : tab === "mail" ? mail(l) : notes(w)}</div>`;
   if ($("body")) {
@@ -413,11 +543,16 @@ function detail() {
 }
 function analysis(l) {
   const { info: c, ai: a, work: w } = l;
-  const start = a.hit_start, end = start + a.hit.length;
+  const start = a.hit_start,
+    end = start + a.hit.length;
   const q = a.hit
-    ? E(a.quote.slice(0, start)) + "<mark>" + E(a.quote.slice(start, end)) + "</mark>" + E(a.quote.slice(end))
+    ? E(a.quote.slice(0, start)) +
+      "<mark>" +
+      E(a.quote.slice(start, end)) +
+      "</mark>" +
+      E(a.quote.slice(end))
     : E(a.quote);
-  return `<div class="heading"><h3>${icon("spark", 19)} AI 分析サマリー</h3>${btn("breakdown", "スコア内訳" + icon("next", 14), null, "plain small")}</div>
+  return `<section class="insight"><div class="heading"><h3>${icon("spark", 19)} AI 分析サマリー</h3>${btn("breakdown", "スコア内訳" + icon("next", 14), null, "plain small")}</div>
  <p class="summary">${E(a.reason)}</p>
  <div class="tags">${[
    a.hit ? "商材一致" : "",
@@ -427,7 +562,7 @@ function analysis(l) {
  ]
    .filter(Boolean)
    .map((t) => `<span>${icon("tick", 14)}${t}</span>`)
-   .join("")}</div>
+   .join("")}</div></section>
  <div class="heading"><h3>${icon("link", 17)} 判定の根拠</h3>${btn("source", "原文を確認" + icon("next", 14), null, "plain small")}</div>
  <blockquote>“${q}”<cite>${icon("note", 14)}${E(c.source)}</cite></blockquote>
  <div class="contact">${icon("mail", 17)} <span>${E(c.email || "メールアドレス未登録")}</span>${c.email ? btn("copyEmail", "", "file", "plain", 'title="アドレスをコピー" aria-label="アドレスをコピー"') : ""}</div>
@@ -445,9 +580,9 @@ function mail(l) {
  ${
    !w.body
      ? '<p class="muted">選んだ目的と根拠から英文を組み立てます。</p>'
-     : `<div class="contact">${status(l)} ${E(c.email)}</div>
+     : `<div class="contact address">${status(l)} <span>${E(c.email)}</span></div>
  <label class="field">件名<input id="subject" maxlength="180" value="${E(w.subject)}"></label>
- <label class="field">本文<textarea id="body" rows="10" maxlength="3000">${E(w.body)}</textarea></label>
+ <label class="field">本文<textarea id="body" rows="8" maxlength="3000">${E(w.body)}</textarea></label>
  <small id="saveHint" hidden>変更を保存してから、もう一度内容を確認してください。</small>
  <div class="inline">${btn("save", "変更を保存", "note", "", 'id="save" disabled')}${btn("copy", "文面をコピー", "file")}</div>
  ${l.review ? `<p class="risk" role="alert"><b>承認前チェック</b>　${E(l.review)}。修正して保存してください。</p>` : w.status === "approved" ? '<p class="success">承認済みリストから CSV を出力できます。</p>' + btn("print", "営業シートを印刷 / PDF", "note", "full") : `<label class="review"><input type="checkbox" id="review">宛先、引用元、提案内容を確認しました</label>${btn("approve", "承認リストに追加", "tick", "primary full", 'id="approve" disabled')}`}`
@@ -469,21 +604,45 @@ function notes(w) {
  }`;
 }
 function board() {
+  const lanes = [
+    ["new", "未対応", "新しい企業を追加すると、ここに表示されます。"],
+    [
+      "draft",
+      "下書き",
+      "企業の詳細から英文メールを作成すると、ここで確認できます。",
+    ],
+    [
+      "approved",
+      "承認済み",
+      "文面を確認して承認した提案は、CSV や PDF で引き継げます。",
+    ],
+    [
+      "hold",
+      "保留・要確認",
+      "保留した企業や、連絡前に確認が必要な企業を表示します。",
+    ],
+  ];
   $("app").innerHTML =
     '<div class="board">' +
-    Object.entries(states)
-      .map(
-        ([k, v]) =>
-          `<section class="lane"><h3><span class="status ${k}">${v}</span> ${count(k)}</h3>${
-            view.leads
-              .filter((l) => l.work.status === k)
-              .map(
-                (l) =>
-                  `<button data-act="open" data-id="${l.id}"><span class="firm">${logo(l)}<span><b>${E(l.info.company)}</b><small>${E(country[l.info.country] || l.info.country)} · 適合度 ${l.ai.score}</small></span></span>${l.work.due ? `<small>${icon("calendar", 14)} ${E(l.work.due)}</small>` : ""}${l.work.notes ? `<div>${E(l.work.notes.slice(0, 80))}</div>` : ""}</button>`,
-              )
-              .join("") || '<p class="muted">案件なし</p>'
-          }</section>`,
-      )
+    lanes
+      .map(([key, label, help]) => {
+        const cards = view.leads.filter(
+          (l) => stage(l) === key || (key === "hold" && stage(l) === "blocked"),
+        );
+        return `<section class="lane"><h3><span class="status ${key}">${label}</span> ${cards.length}</h3>${
+          cards
+            .map(
+              (l) => `<button data-act="open" data-id="${l.id}">
+          <span class="firm">${logo(l)}<span><b>${E(l.info.company)}</b><small>${E(country[l.info.country] || l.info.country)} · 適合度 ${l.ai.score}</small></span></span>
+          ${key === "hold" ? `<small class="reason ${stage(l)}">${stage(l) === "hold" ? "保留中" : E(l.ai.issue)}</small>` : ""}
+          ${l.work.due ? `<small>${icon("calendar", 14)} ${E(l.work.due)}</small>` : ""}
+          ${l.work.notes ? `<div>${E(l.work.notes.slice(0, 80))}</div>` : ""}
+        </button>`,
+            )
+            .join("") ||
+          `<p class="muted">${icon({ draft: "mail", approved: "check", new: "offices", hold: "pause" }[key], 26)}${help}</p>`
+        }</section>`;
+      })
       .join("") +
     "</div>";
 }
@@ -519,6 +678,24 @@ function pop(key, l) {
  <label class="field">条件<select id="fil">${options({ "": "すべて", high: "高適合（80 点以上・提案可能）", ...(screen === "ready" ? {} : { ...states, blocked: "要確認" }) }, filter)}</select></label>
  <div class="actions">${btn("clear", "リセット")}${btn("apply", "絞り込む", "tick", "primary grow")}</div>`,
       );
+    case "regions":
+      return modal(
+        "国・地域を選択",
+        `<div class="market-list">${[
+          ...new Set(view.leads.map((l) => l.info.country)),
+        ]
+          .map((code) =>
+            btn(
+              "market",
+              flag(code) +
+                `<small>${view.leads.filter((l) => l.info.country === code).length}</small>`,
+              null,
+              "",
+              `data-region="${E(code)}"`,
+            ),
+          )
+          .join("")}</div>`,
+      );
     case "product":
       return modal(
         "提案する商材を選択",
@@ -547,7 +724,7 @@ function pop(key, l) {
     case "guide":
       return modal(
         "Minato の使い方",
-        `<p>有田焼の海外販路を探す、架空の商社の営業担当者としてお試しください。</p><ol><li>候補企業の適合度と引用元を確認。商材を八女抹茶に変えると優先順位が変わります。</li><li>英文メールを作成。目的を変更し、下書きを編集して内容を確認します。</li><li>承認した提案を CSV に出力。活動記録からフォロー予定も残せます。</li></ol><p>データは架空です。ローカルでは機械学習で順位付けし、抜粋と定型文を組み合わせます。生成 AI はサーバーの設定時のみ利用できます。</p>${btn("close", "始める", "arrow", "primary full")}`,
+        `<p>有田焼の海外販路を探す、架空の商社の営業担当者としてお試しください。</p><ol><li>候補企業の適合度と引用元を確認。商材を八女抹茶に変えると優先順位が変わります。画面上部の件数を押すと企業を絞り込めます。</li><li>英文メールを作成。目的を変更し、下書きを編集して内容を確認します。</li><li>承認した提案を CSV に出力。活動記録からフォロー予定も残せます。</li></ol><p>キーボードでは / で検索、企業を選んだ後に ↑ ↓ で前後の企業を確認できます。</p><p>データは架空です。ローカルでは機械学習で順位付けし、抜粋と定型文を組み合わせます。生成 AI はサーバーの設定時のみ利用できます。</p>${btn("close", "始める", "arrow", "primary full")}`,
       );
     case "settings":
       return modal(
@@ -568,6 +745,42 @@ async function copyText(s) {
     $("copied").select();
   }
 }
+function focusLead() {
+  const row = document.querySelector(".lead.selected");
+  row?.focus({ preventScroll: true });
+  row?.scrollIntoView({ block: "nearest" });
+}
+document.addEventListener("keydown", (event) => {
+  if (
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey ||
+    $("modal").open ||
+    mutating
+  )
+    return;
+  if (event.target.closest("textarea,input,select,[contenteditable]")) return;
+  const action = { ArrowDown: "next", ArrowUp: "prev", Escape: "return" }[
+    event.key
+  ];
+  if (event.key === "/" && $("search") && !inspecting) {
+    event.preventDefault();
+    $("search").focus();
+  } else if (
+    action &&
+    (action === "return" ? inspecting : event.target.closest(".lead,.pager"))
+  ) {
+    event.preventDefault();
+    document.querySelector(`[data-act="${action}"]`)?.click();
+  }
+});
+matchMedia("(max-width: 939px)").addEventListener("change", ({ matches }) => {
+  // Keep an active editor visible without rebuilding its unsaved form.
+  inspecting = matches && !!$("detail") && hasUnsavedChanges();
+  if (inspecting) listScroll = window.scrollY;
+  document.body.classList.toggle("inspecting", inspecting);
+  if (inspecting) window.scrollTo(0, 0);
+});
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-act]");
   if (!b) return;
@@ -592,6 +805,7 @@ document.addEventListener("click", async (e) => {
       "breakdown",
       "record",
       "filter",
+      "regions",
       "product",
       "import",
       "newLead",
@@ -600,12 +814,31 @@ document.addEventListener("click", async (e) => {
   )
     return;
   switch (k) {
+    case "quick":
+    case "market": {
+      let nextFilter = screen === "home" ? filter : "";
+      let nextRegion = screen === "home" ? region : "";
+      if (k === "market") {
+        nextRegion = nextRegion === b.dataset.region ? "" : b.dataset.region;
+      } else {
+        nextFilter = nextFilter === b.dataset.key ? "" : b.dataset.key;
+        if (!b.dataset.key) nextRegion = "";
+      }
+      $("modal").close();
+      resetList();
+      region = nextRegion;
+      filter = nextFilter;
+      render();
+      window.scrollTo(0, 0);
+      break;
+    }
     case "home":
     case "board":
     case "ready":
       resetList();
       screen = k;
       render();
+      window.scrollTo(0, 0);
       break;
     case "sort":
       reverse = !reverse;
@@ -617,21 +850,50 @@ document.addEventListener("click", async (e) => {
       $("modal").close();
       list();
       break;
+    case "unfilter":
+      region = filter = "";
+      list();
+      break;
     case "clear":
       region = filter = search = "";
       $("modal").close();
       render();
       break;
+    case "return":
+      inspecting = false;
+      list();
+      window.scrollTo(0, listScroll);
+      focusLead();
+      break;
+    case "prev":
+    case "next":
     case "select":
     case "open": {
+      const step = k === "next" || k === "prev";
+      const nextId = step
+        ? sequence[sequence.indexOf(id) + (k === "next" ? 1 : -1)]
+        : Number(b.dataset.id);
+      if (!nextId) break;
       if (k === "open") resetList();
-      selected = Number(b.dataset.id);
-      tab = k === "open" ? "note" : "analysis";
+      const compact = matchMedia("(max-width: 939px)").matches;
+      if (!inspecting) listScroll = k === "open" ? 0 : window.scrollY;
+      inspecting = compact;
+      selected = nextId;
+      tab =
+        k !== "open"
+          ? "analysis"
+          : stage(current()) === "draft"
+            ? "mail"
+            : stage(current()) === "new"
+              ? "note"
+              : "analysis";
       style = "catalog";
       if (k === "open") render();
       else list();
-      if (innerWidth < 940 || k === "open")
-        $("detail").scrollIntoView({ block: "start", behavior: "smooth" });
+      if (compact) {
+        window.scrollTo(0, 0);
+        $("detail").querySelector(".return").focus({ preventScroll: true });
+      } else focusLead();
       break;
     }
     case "analysis":
@@ -639,6 +901,7 @@ document.addEventListener("click", async (e) => {
     case "note":
       tab = k;
       detail();
+      if (inspecting) window.scrollTo(0, 0);
       break;
     case "draft":
     case "cloud":

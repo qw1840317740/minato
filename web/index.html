@@ -4,39 +4,91 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#fff" />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 40'%3E%3Cpath fill='%23ef593c' d='M18 1v25H2zM21 6l18 20H21z'/%3E%3Cpath fill='%23192f4b' d='M0 29h41l-7 8H8z'/%3E%3C/svg%3E" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 40'%3E%3Cpath fill='%23ef593c' d='M18 1v25H2zM21 6l18 20H21z'/%3E%3Cpath fill='%23192f4b' d='M0 29h41l-7 8H8z'/%3E%3C/svg%3E"
+    />
     <title>Minato — 海外営業ワークスペース</title>
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <header>
-      <div class="wrap top">
-        <a class="brand" href="#" data-act="home" aria-label="Minato ホーム">
-          <svg viewBox="0 0 42 40" width="39" height="39" aria-hidden="true">
-            <path fill="#ef593c" d="M18 1v25H2z" />
-            <path fill="#fe8660" d="M21 6l18 20H21z" />
-            <path fill="#192f4b" d="M0 29h41l-7 8H8z" /></svg
-          >Minato</a
+    <header class="rail">
+      <a class="brand" href="#" data-act="home" aria-label="Minato ホーム">
+        <svg viewBox="0 0 42 40" width="36" height="36" aria-hidden="true">
+          <path fill="#ff784e" d="M18 1v25H2z" />
+          <path fill="#ffb383" d="M21 6l18 20H21z" />
+          <path fill="white" d="M0 29h41l-7 8H8z" /></svg
+        >Minato
+      </a>
+      <div class="rail-label">ワークスペース</div>
+      <nav id="nav" aria-label="メインメニュー"></nav>
+      <section id="markets" aria-label="国・地域別に表示"></section>
+      <div class="rail-base">
+        <svg
+          class="voyage"
+          viewBox="0 0 220 150"
+          aria-hidden="true"
+          fill="none"
         >
-        <nav id="nav" aria-label="メインメニュー"></nav>
-        <div class="account">
-          <button
-            data-act="guide"
-            class="plain"
-            id="guide"
-            title="使い方"
-            aria-label="使い方"
-          ></button
-          ><span class="demo">デモ環境</span
-          ><button
-            class="avatar"
-            title="設定"
-            aria-label="設定"
-            data-act="settings"
+          <defs>
+            <path id="wave" d="M-20 112Q33 82 95 108T246 85" />
+            <linearGradient id="sea" x2="0" y2="1">
+              <stop stop-color="#70a9da" stop-opacity=".45" />
+              <stop offset="1" stop-color="#4979a7" stop-opacity=".04" />
+            </linearGradient>
+          </defs>
+          <g stroke="url(#sea)" stroke-width=".9">
+            <use href="#wave" />
+            <use href="#wave" y="5" />
+            <use href="#wave" y="10" />
+            <use href="#wave" y="15" />
+            <use href="#wave" y="20" />
+            <use href="#wave" y="25" />
+            <use href="#wave" y="30" />
+            <use href="#wave" y="35" />
+            <use href="#wave" y="40" />
+          </g>
+          <path
+            stroke="#72a8dd"
+            stroke-opacity=".45"
+            stroke-dasharray="3 4"
+            d="M-5 57Q32 31 47 41C72 60 36 83 34 59S75 -1 132 64"
+          />
+          <g
+            transform="translate(130 39)"
+            stroke="#92b5d9"
+            stroke-width="1.2"
+            stroke-linejoin="round"
           >
-            MT
-          </button>
-        </div>
+            <path fill="#28476a" d="M-3 16 56 0 32 43 19 27 9 32 13 24Z" />
+            <path d="M-3 16 32 43 19 27 56 0 9 32 13 24Z" />
+          </g>
+        </svg>
+        <button
+          data-act="guide"
+          id="guide"
+          title="使い方"
+          aria-label="使い方"
+        ></button>
+        <button
+          data-act="settings"
+          class="account"
+          title="設定"
+          aria-label="設定"
+        >
+          <span class="avatar">MT</span
+          ><span>Minato Trading<small>デモ環境</small></span>
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            fill="none"
+            stroke-width="2"
+          >
+            <path d="m6 10 6-6 6 6M6 14l6 6 6-6" />
+          </svg>
+        </button>
       </div>
     </header>
     <main class="wrap">
