@@ -53,8 +53,8 @@ pub struct Analysis {
     pub issue: String,
     pub reason: String,
 }
-fn declines(sentence: &str) -> bool {
-    let normalized = sentence
+fn normalize(sentence: &str) -> String {
+    sentence
         .to_ascii_lowercase()
         .replace('’', "'")
         .replace("don't", "do not")
@@ -62,7 +62,10 @@ fn declines(sentence: &str) -> bool {
         .replace('-', " ")
         .split_whitespace()
         .collect::<Vec<_>>()
-        .join(" ");
+        .join(" ")
+}
+fn declines(sentence: &str) -> bool {
+    let normalized = normalize(sentence);
     [
         "do not accept",
         "no unsolicited",
@@ -133,6 +136,18 @@ pub fn analyze(c: &Company, p: Product) -> Analysis {
         .split_inclusive(['.', '!', '?', '。', '！', '？'])
         .map(str::trim);
     let refusal = sentences.clone().find(|s| declines(s));
+    // Do not infer buying interest from a negated product description.
+    // Conflicting statements about the same category require human review.
+    let rejection = sentences.clone().find(|s| {
+        let normalized = normalize(s);
+        ["do not ", "no longer "].iter().any(|negative| {
+            ["import", "stock", "buy", "sell", "source", "carry"]
+                .iter()
+                .any(|verb| normalized.contains(&format!("{negative}{verb} ")))
+        }) && terms
+            .iter()
+            .any(|term| product_offset(s, term, p).is_some())
+    });
     let (hit, quote, offset) = terms
         .iter()
         .find_map(|&term| {
@@ -141,7 +156,7 @@ pub fn analyze(c: &Company, p: Product) -> Analysis {
                 .find_map(|sentence| product_offset(sentence, term, p).map(|i| (term, sentence, i)))
         })
         .unwrap_or(("", c.evidence.trim(), 0));
-    let product = if hit.is_empty() {
+    let product = if hit.is_empty() || rejection.is_some() {
         0
     } else if matches!(hit, "tea" | "bowls" | "plates" | "stoneware") {
         20
@@ -166,6 +181,8 @@ pub fn analyze(c: &Company, p: Product) -> Analysis {
     let points = [product, channel, japan, contact, intent];
     let issue = if refusal.is_some() {
         "営業連絡を辞退する記載があります"
+    } else if rejection.is_some() {
+        "商材の取り扱いに否定的な記載があります"
     } else if contact == 0 {
         "連絡先が未登録です"
     } else if product == 0 {
@@ -190,7 +207,9 @@ pub fn analyze(c: &Company, p: Product) -> Analysis {
         }
     };
     // Show the blocking evidence first. The browser slices original, unescaped UTF-16 text.
-    let (hit, quote, offset) = refusal.map_or((hit, quote, offset), |s| ("", s, 0));
+    let (hit, quote, offset) = refusal
+        .or(rejection)
+        .map_or((hit, quote, offset), |s| ("", s, 0));
     Analysis {
         score: points.iter().sum(),
         points,

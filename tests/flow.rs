@@ -348,3 +348,16 @@ fn a_legacy_approval_cannot_be_printed_as_ready_after_rules_change() {
     assert_eq!(row["work"]["checked"], false);
     assert!(apply(&mut s, Export).is_err());
 }
+
+#[test]
+fn explicit_product_rejections_are_not_buyer_evidence() {
+    let mut s = Workspace::seed();
+    for evidence in [
+        "We do not import Japanese porcelain.",
+        "We don't stock tableware.",
+        "We no longer sell ceramics.",
+    ] {
+        s.leads[0].info.evidence = evidence.into();
+        assert!(apply(&mut s, draft(1)).is_err(), "{evidence}");
+    }
+}
