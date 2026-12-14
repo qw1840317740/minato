@@ -291,3 +291,14 @@ fn declined_outreach_takes_precedence_over_buyer_intent() {
         assert_eq!(row["ai"]["hit"], "");
     }
 }
+#[test]
+fn unrelated_welcome_does_not_imply_supplier_invitation() {
+    let mut s = Workspace::seed();
+    s.leads[0].info.evidence = "Visitors are welcome. Our porcelain supplier is in Japan.".into();
+    apply(&mut s, draft(1)).unwrap();
+    assert!(
+        !s.leads[0].progress[0]
+            .body
+            .contains("call for new suppliers")
+    );
+}

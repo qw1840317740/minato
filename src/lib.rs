@@ -206,10 +206,15 @@ fn local_copy(c: &Company, p: Product, a: &analysis::Analysis, style: Style) -> 
             "We could start by discussing your preferred flavor profile and preparation method."
         }
     };
-    let opening = if evidence.contains("welcome") && evidence.contains("supplier") {
+    let quote = a.quote.to_ascii_lowercase();
+    let opening = if ["welcome new", "welcomes new"].iter().any(|verb| {
+        ["suppliers", "dinnerware suppliers"]
+            .iter()
+            .any(|noun| quote.contains(&format!("{verb} {} {noun}", a.hit)))
+    }) {
         format!("I saw your call for new suppliers of {}.", a.hit)
     } else {
-        format!("Your interest in {} caught my eye.", a.hit)
+        format!("I noticed your mention of {}.", a.hit)
     };
     let why = if a.points[4] >= 15 {
         "I'd like to introduce"
