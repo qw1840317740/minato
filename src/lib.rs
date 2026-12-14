@@ -248,6 +248,7 @@ fn review_issue(w: &Progress) -> &'static str {
     let text = format!("{} {}", w.subject, w.body).to_lowercase();
     let words = text
         .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|word| !word.is_empty())
         .collect::<Vec<_>>();
     if text.contains(['$', '¥', '￥', '€', '£', '%', '％'])
         || [
@@ -269,30 +270,42 @@ fn review_issue(w: &Progress) -> &'static str {
     .any(|k| words.contains(k))
     {
         "裏付けのない認証や保証の表現を削除してください"
-    } else if [
-        "ship within",
-        "delivery in",
-        "deliver by",
-        "ships in",
-        "lead time",
-        "delivery by",
-        "arrive by",
-        "in stock",
-        "納期",
-        "認証済",
-        "保証します",
-    ]
-    .iter()
-    .any(|k| text.contains(k))
-        || ["day", "days", "weeks", "hours", "units", "pieces"]
-            .iter()
-            .any(|k| words.contains(k))
+    } else if words.windows(2).any(|pair| {
+        matches!(
+            pair,
+            [
+                "ship"
+                    | "ships"
+                    | "shipped"
+                    | "shipping"
+                    | "deliver"
+                    | "delivers"
+                    | "delivered"
+                    | "delivery"
+                    | "arrive"
+                    | "arrives",
+                "in" | "within" | "by" | "tomorrow"
+            ] | ["lead", "time"]
+                | ["in", "stock"]
+        )
+    }) || ["納期", "認証済", "保証します"]
+        .iter()
+        .any(|k| text.contains(k))
+        || [
+            "day", "days", "week", "weeks", "hour", "hours", "units", "pieces",
+        ]
+        .iter()
+        .any(|k| words.contains(k))
             && text.chars().any(|c| c.is_ascii_digit())
     {
         "未確認の納期・在庫・数量の記載を削除してください"
     } else {
         ""
     }
+}
+// Older saved workspaces may predate the current approval rules.
+fn ready(w: &Progress, a: &analysis::Analysis, review: &str) -> bool {
+    w.status == Status::Approved && w.checked && a.issue.is_empty() && review.is_empty()
 }
 impl Workspace {
     pub fn seed() -> Self {
@@ -306,11 +319,14 @@ impl Workspace {
             .leads
             .iter()
             .map(|l| {
-                json!({
-                    "id":l.id, "info":l.info,
-                    "work":l.progress[self.product as usize],
-                    "ai":analyze(&l.info,self.product), "review":review_issue(&l.progress[self.product as usize])
-                })
+                let ai = analyze(&l.info, self.product);
+                let mut work = l.progress[self.product as usize].clone();
+                let review = review_issue(&work);
+                if work.status == Status::Approved && !ready(&work, &ai, review) {
+                    work.status = Status::Draft;
+                    work.checked = false;
+                }
+                json!({"id":l.id, "info":l.info, "work":work, "ai":ai, "review":review})
             })
             .collect::<Vec<_>>();
         leads.sort_by_key(|l| std::cmp::Reverse(l["ai"]["score"].as_u64()));
@@ -524,11 +540,7 @@ impl Workspace {
         for l in &self.leads {
             let w = &l.progress[self.product as usize];
             let a = analyze(&l.info, self.product);
-            if w.status != Status::Approved
-                || !w.checked
-                || !a.issue.is_empty()
-                || !review_issue(w).is_empty()
-            {
+            if !ready(w, &a, review_issue(w)) {
                 continue;
             }
             n += 1;

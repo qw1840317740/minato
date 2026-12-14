@@ -291,6 +291,7 @@ fn declined_outreach_takes_precedence_over_buyer_intent() {
         assert_eq!(row["ai"]["hit"], "");
     }
 }
+
 #[test]
 fn unrelated_welcome_does_not_imply_supplier_invitation() {
     let mut s = Workspace::seed();
@@ -301,4 +302,49 @@ fn unrelated_welcome_does_not_imply_supplier_invitation() {
             .body
             .contains("call for new suppliers")
     );
+}
+
+#[test]
+fn written_delivery_commitments_cannot_be_approved() {
+    let mut s = Workspace::seed();
+    for body in [
+        "We can deliver within three days.",
+        "We deliver in two weeks.",
+        "Ships   within one week.",
+        "Delivery in April.",
+    ] {
+        apply(
+            &mut s,
+            Save {
+                id: 1,
+                subject: "Arita samples".into(),
+                body: body.into(),
+            },
+        )
+        .unwrap();
+        assert!(apply(&mut s, approve(1)).is_err(), "{body}");
+        assert!(apply(&mut s, Export).is_err());
+    }
+    apply(
+        &mut s,
+        Save {
+            id: 1,
+            subject: "Arita samples".into(),
+            body: "Could we discuss your delivery preferences?".into(),
+        },
+    )
+    .unwrap();
+    apply(&mut s, approve(1)).unwrap();
+}
+
+#[test]
+fn a_legacy_approval_cannot_be_printed_as_ready_after_rules_change() {
+    let mut s = Workspace::seed();
+    apply(&mut s, draft(1)).unwrap();
+    apply(&mut s, approve(1)).unwrap();
+    s.leads[0].progress[0].body = "We can deliver within three days.".into();
+    let row = &s.view(false)["leads"][0];
+    assert_eq!(row["work"]["status"], "draft");
+    assert_eq!(row["work"]["checked"], false);
+    assert!(apply(&mut s, Export).is_err());
 }
