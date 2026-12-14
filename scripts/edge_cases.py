@@ -20,10 +20,32 @@ def stale_tab(context, page):
     expect(other.locator("#body")).to_have_value(page.locator("#body").input_value())
 
 
+def unsaved_changes(context, page):
+    dialogs = []
+    def decline(dialog):
+        dialogs.append(dialog.message)
+        dialog.dismiss()
+    page.on("dialog", decline)
+    page.click('[data-act="note"]')
+    page.fill("#due", "2027-01-18")
+    page.fill("#search", "Kanso")
+    assert page.locator("#search").input_value() == "", "Search erased an unsaved date"
+    assert page.locator("#due").input_value() == "2027-01-18"
+    page.fill("#due", "")
+    page.fill("#notes", "案件メモ")
+    page.locator(".lead").nth(1).click()
+    assert dialogs == ["未保存の変更を破棄しますか？"]
+    assert page.locator("#notes").input_value() == "案件メモ"
+    page.click('[data-act="record"]')
+    expect(page.locator(".event")).to_have_count(1)
+    page.click('[data-act="analysis"]')
+    assert len(dialogs) == 1
+
+
 def run(browser, url):
     failures = []
     for mode, address in [("server", url), ("offline", "http://localhost/Minato.html")]:
-        for check in (stale_tab,):
+        for check in (stale_tab, unsaved_changes):
             with browser.new_context() as context:
                 if mode == "offline":
                     context.route("**/*", lambda route: route.fulfill(path=ROOT / "Minato.html"))

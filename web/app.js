@@ -274,6 +274,17 @@ const status = (l) => {
 };
 const tone = (s) => (s >= 80 ? "good" : s >= 60 ? "mid" : "low");
 const count = (s) => view.leads.filter((l) => l.work.status === s).length;
+function hasUnsavedChanges() {
+  if ($("save") && !$("save").disabled) return true;
+  if (!$("notes")) return false;
+  const work = current().work;
+  return $("notes").value !== work.notes || $("due").value !== work.due;
+}
+window.addEventListener("beforeunload", (event) => {
+  if (!hasUnsavedChanges()) return;
+  event.preventDefault();
+  event.returnValue = true;
+});
 function render() {
   $("nav").innerHTML = [
     ["home", "リード探索", "compass"],
@@ -312,7 +323,7 @@ function render() {
  ${screen === "ready" ? btn("export", "CSV 出力", "download", "primary", !approved().length ? "disabled" : "") : btn("import", "企業を追加", "upload", "import")}</div></div>
  <div id="list"></div></section><aside class="panel" id="detail"></aside></div>`;
   $("search").oninput = (e) => {
-    if ($("save") && !$("save").disabled) {
+    if (hasUnsavedChanges()) {
       e.target.value = search;
       notify("先に変更を保存してください");
       return;
@@ -561,9 +572,12 @@ document.addEventListener("click", async (e) => {
   const k = b.dataset.act,
     l = current(),
     id = selected;
+  if (k === "export" && hasUnsavedChanges()) {
+    notify("先に変更を保存してください");
+    return;
+  }
   if (
-    $("save") &&
-    !$("save").disabled &&
+    hasUnsavedChanges() &&
     ![
       "save",
       "copy",
@@ -573,6 +587,10 @@ document.addEventListener("click", async (e) => {
       "source",
       "breakdown",
       "record",
+      "filter",
+      "product",
+      "import",
+      "newLead",
     ].includes(k) &&
     !confirm("未保存の変更を破棄しますか？")
   )
