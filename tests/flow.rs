@@ -361,3 +361,27 @@ fn explicit_product_rejections_are_not_buyer_evidence() {
         assert!(apply(&mut s, draft(1)).is_err(), "{evidence}");
     }
 }
+
+#[test]
+fn printing_requires_current_approval_and_never_mutates_the_workspace() {
+    let mut s = Workspace::seed();
+    apply(&mut s, draft(1)).unwrap();
+    assert!(apply(&mut s, Print { id: 1 }).is_err());
+    apply(&mut s, approve(1)).unwrap();
+    let revision = s.revision;
+    let snapshot = s.view(false);
+    apply(&mut s, Print { id: 1 }).unwrap();
+    assert_eq!(s.view(false), snapshot);
+    apply(&mut s, Hold { id: 1 }).unwrap();
+    assert!(
+        s.apply(
+            Request {
+                revision,
+                action: Print { id: 1 }
+            },
+            None
+        )
+        .is_err()
+    );
+    assert!(apply(&mut s, Print { id: 1 }).is_err());
+}

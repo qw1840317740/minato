@@ -104,6 +104,9 @@ pub enum Action {
         due: String,
     },
     Export,
+    Print {
+        id: usize,
+    },
 }
 #[derive(Clone, Copy, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -421,6 +424,18 @@ impl Workspace {
             }
             Action::Import { csv } => self.import(&csv)?,
             Action::Export => return self.export(),
+            Action::Print { id } => {
+                let lead = self
+                    .leads
+                    .iter()
+                    .find(|l| l.id == id)
+                    .ok_or("企業が見つかりません")?;
+                let work = &lead.progress[p as usize];
+                if !ready(work, &analyze(&lead.info, p), review_issue(work)) {
+                    return Err("承認済みの提案だけ印刷できます".into());
+                }
+                return Ok(String::new());
+            }
             action => {
                 let id = match &action {
                     Action::Draft { id, .. }

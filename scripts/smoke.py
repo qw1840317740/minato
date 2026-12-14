@@ -6,6 +6,7 @@ import csv
 import re
 import os
 from pathlib import Path
+from zipfile import ZipFile
 import subprocess
 from tempfile import TemporaryDirectory
 
@@ -83,6 +84,7 @@ def walkthrough(browser, url, offline, temp, snapshots):
     # Capture the exact DOM rendered during the OS print dialog.
     page.evaluate("() => {window.print = () => {window.sheetHTML = document.querySelector('#sheet').outerHTML}}")
     click("print")
+    page.wait_for_function("Boolean(window.sheetHTML)")
     sheet = page.evaluate("window.sheetHTML")
     assert "2027-01-15" in sheet and "porcelain" in sheet
     if snapshots and not offline:
@@ -133,6 +135,8 @@ def walkthrough(browser, url, offline, temp, snapshots):
 
 
 if __name__ == "__main__":
+    with ZipFile(ROOT / "docs/Minato-demo.zip") as demo:
+        assert demo.read("Minato.html") == (ROOT / "Minato.html").read_bytes()
     with TemporaryDirectory() as temp, sync_playwright() as pw:
         env = dict(os.environ, MINATO_DB=str(Path(temp)/"demo.sqlite"),
                    MINATO_ADDR="127.0.0.1:0",MINATO_OPENAI_KEY="")

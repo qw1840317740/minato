@@ -20,6 +20,22 @@ def stale_tab(context, page):
     expect(other.locator("#body")).to_have_value(page.locator("#body").input_value())
 
 
+def stale_print(context, page):
+    page.click('[data-act="draft"]')
+    page.check("#review")
+    page.click('[data-act="approve"]')
+    expect(page.locator("nav .num")).to_have_text("1")
+    other = context.new_page()
+    other.goto(page.url)
+    other.click('[data-act="hold"]')
+    expect(other.locator("nav .num")).to_have_text("0")
+    page.evaluate("() => { window.printed = false; window.print = () => { window.printed = true } }")
+    assert page.evaluate("window.printed") is False
+    page.click('[data-act="print"]')
+    expect(page.locator("#toast")).to_contain_text("再読み込み", timeout=2500)
+    assert not page.evaluate("Boolean(window.printed)")
+
+
 def unsaved_changes(context, page):
     dialogs = []
     def decline(dialog):
@@ -67,7 +83,7 @@ def mobile_country(context, page):
 def run(browser, url):
     failures = []
     for mode, address in [("server", url), ("offline", "http://localhost/Minato.html")]:
-        for check in (stale_tab, unsaved_changes, mobile_country, primary_contrast):
+        for check in (stale_tab, stale_print, unsaved_changes, mobile_country, primary_contrast):
             with browser.new_context() as context:
                 if mode == "offline":
                     context.route("**/*", lambda route: route.fulfill(path=ROOT / "Minato.html"))

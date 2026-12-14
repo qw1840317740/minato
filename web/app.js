@@ -153,7 +153,7 @@ function runOffline(request) {
       new Uint8Array(wasm.memory.buffer, wasm.output(), len),
     ),
   );
-  if (res.state && request && request.action !== "export") {
+  if (res.state && request && res.state.revision !== request.revision) {
     if (storage) {
       try {
         storage.setItem(storeKey, JSON.stringify(res.state));
@@ -215,6 +215,10 @@ async function act(action, args = {}, cloud = false) {
   document.body.classList.add("busy");
   try {
     let msg = await api({ action, revision: view.revision, ...args }, cloud);
+    if (action === "print") {
+      printLead(view.leads.find((lead) => lead.id === args.id));
+      return;
+    }
     if (action === "export") {
       download("minato-" + view.product + ".csv", msg);
       return;
@@ -681,7 +685,7 @@ document.addEventListener("click", async (e) => {
       break;
     }
     case "print":
-      printLead(l);
+      await act("print", { id });
       break;
     case "newLead":
       manualLead();
