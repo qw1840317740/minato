@@ -364,7 +364,7 @@ function list() {
             (
               l,
             ) => `<button class="row lead ${l.id === selected ? "selected" : ""}" data-act="select" data-id="${l.id}" aria-pressed="${l.id === selected}">
- <span class="firm">${logo(l)}<span><b>${E(l.info.company)}</b><small>${channel[l.info.channel]}</small></span></span>
+ <span class="firm">${logo(l)}<span><b>${E(l.info.company)}</b><small><span class="compact-country">${E(country[l.info.country] || l.info.country)}</span><span class="lead-channel">${channel[l.info.channel]}</span></small></span></span>
  <span class="country">${flag(l.info.country)}</span><span class="score ${tone(l.ai.score)}">${l.ai.score}<span><i style="width:${l.ai.score}%"></i></span></span>
  <span>${status(l)}</span>${icon("next", 16)}</button>`,
           )

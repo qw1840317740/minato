@@ -42,10 +42,32 @@ def unsaved_changes(context, page):
     assert len(dialogs) == 1
 
 
+def primary_contrast(context, page):
+    def luminance(color):
+        values = [int(v) / 255 for v in color[4:-1].split(",")]
+        linear = [v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in values]
+        return sum(w * v for w, v in zip((0.2126, 0.7152, 0.0722), linear))
+    colors = page.locator("#detail .primary").evaluate(
+        "el => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor]"
+    )
+    low, high = sorted(map(luminance, colors))
+    ratio = (high + 0.05) / (low + 0.05)
+    assert ratio >= 4.5, f"Contrast {ratio:.2f} for {colors}"
+
+
+def mobile_country(context, page):
+    for width in [320, 360, 390, 560, 561, 768, 1024, 1440]:
+        page.set_viewport_size({"width": width, "height": 800})
+        assert page.evaluate("document.documentElement.scrollWidth") == width, width
+        first = page.locator(".lead").first
+        assert "アメリカ" in first.inner_text(), f"Missing country at {width}px"
+        assert first.locator("small").evaluate("el => el.scrollWidth <= el.clientWidth"), width
+
+
 def run(browser, url):
     failures = []
     for mode, address in [("server", url), ("offline", "http://localhost/Minato.html")]:
-        for check in (stale_tab, unsaved_changes):
+        for check in (stale_tab, unsaved_changes, mobile_country, primary_contrast):
             with browser.new_context() as context:
                 if mode == "offline":
                     context.route("**/*", lambda route: route.fulfill(path=ROOT / "Minato.html"))

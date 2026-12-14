@@ -1,8 +1,8 @@
 :root {
   --ink: #182f46;
-  --muted: #65788b;
+  --muted: #596d81;
   --line: #e2e7ec;
-  --accent: #e25438;
+  --accent: #c74227;
   --light: #f5f7fa;
   --green: #087e71;
   --blue: #3a6391;
@@ -82,7 +82,7 @@ select {
 input:focus,
 textarea:focus,
 select:focus {
-  box-shadow: 0 0 0 3px #e2543816;
+  box-shadow: 0 0 0 3px #c7422716;
   border-color: #d98d76;
 }
 a {
@@ -94,7 +94,7 @@ textarea {
 }
 input::placeholder,
 textarea::placeholder {
-  color: #8291a0;
+  color: #637384;
 }
 button.plain {
   background: transparent;
@@ -115,7 +115,7 @@ button.primary {
   font-weight: 700;
 }
 button.primary:hover {
-  background: #cb4227;
+  background: #ac361e;
 }
 button.danger,
 #warning {
@@ -483,6 +483,9 @@ nav .active:after,
   font-size: 14.5px;
   font-weight: 650;
   letter-spacing: -0.18px;
+}
+.compact-country {
+  display: none;
 }
 .firm small {
   font-size: 11.5px;
@@ -1206,6 +1209,12 @@ dialog a {
     grid-template-columns: minmax(0, 1fr) 42px 58px 10px;
     gap: 5px;
   }
+  .compact-country {
+    display: inline;
+  }
+  .compact-country::after {
+    content: " · ";
+  }
   .row > :nth-child(2) {
     display: none;
   }
@@ -1319,6 +1328,12 @@ dialog a {
   .labels .plain {
     font-size: 10px;
     gap: 0;
+  }
+}
+@media (max-width: 390px) {
+  .compact-country::after,
+  .lead-channel {
+    display: none;
   }
 }
 @media (max-width: 370px) {
