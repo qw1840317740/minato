@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#fff" />
+    <title>Minato — 海外営業ワークスペース</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap top">
+        <a class="brand" href="#" data-act="home" aria-label="Minato ホーム">
+          <svg viewBox="0 0 42 40" width="39" height="39" aria-hidden="true">
+            <path fill="#ef593c" d="M18 1v25H2z" />
+            <path fill="#fe8660" d="M21 6l18 20H21z" />
+            <path fill="#192f4b" d="M0 29h41l-7 8H8z" /></svg
+          >Minato</a
+        >
+        <nav id="nav" aria-label="メインメニュー"></nav>
+        <div class="account">
+          <button
+            data-act="guide"
+            class="plain"
+            id="guide"
+            title="使い方"
+            aria-label="使い方"
+          ></button
+          ><span class="demo">デモ環境</span
+          ><button
+            class="avatar"
+            title="設定"
+            aria-label="設定"
+            data-act="settings"
+          >
+            MT
+          </button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <section id="hero"></section>
+      <section id="app" aria-label="ワークスペース"><p>読み込み中…</p></section>
+      <footer>
+        <span>Minato Trading　 /　 架空の企業データ・外部送信なし</span
+        ><span id="mode"></span>
+      </footer>
+    </main>
+    <dialog id="modal"></dialog>
+    <div id="toast" role="status"></div>
+    <script src="app.js"></script>
+  </body>
+</html>
