@@ -42,10 +42,11 @@ def walkthrough(browser, url, offline, temp, snapshots):
 
     expect(page.locator(".pick")).to_have_count(3)
     if snapshots and not offline:
-        page.wait_for_timeout(1000)
+        page.wait_for_timeout(4100)
         page.screenshot(path=ROOT / "docs/home.png")
         page.locator(".quote").click()
         page.locator("#fx-cursor").hover()
+        page.wait_for_timeout(1100)
         page.locator("#modal").screenshot(path=ROOT / "docs/exchange.png")
         click("close")
         page.set_viewport_size({"width": 390, "height": 850})
@@ -59,11 +60,14 @@ def walkthrough(browser, url, offline, temp, snapshots):
     expect(page.locator("#detail h2")).to_have_text("Atlas Table Co.")
     assert page.evaluate("document.documentElement.scrollWidth") == 1440
     if snapshots and not offline:
+        page.wait_for_timeout(750)
         page.screenshot(path=ROOT / "docs/workspace.png")
         click("board")
+        page.wait_for_timeout(850)
         page.screenshot(path=ROOT / "docs/board.png")
         click("home")
         page.set_viewport_size({"width": 390, "height": 825})
+        page.wait_for_timeout(650)
         page.screenshot(path=ROOT / "docs/mobile.png")
         page.fill("#search", "Halcyon")
         page.locator(".lead").first.click()

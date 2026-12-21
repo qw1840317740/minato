@@ -253,6 +253,7 @@ async fn main() {
                         include_str!("../web/land.js"),
                         include_str!("../web/rates.js"),
                         include_str!("../web/markets.js"),
+                        include_str!("../web/flight.js"),
                         include_str!("../web/atlas.js"),
                         include_str!("../web/app.js")
                     ),
@@ -274,6 +275,24 @@ async fn main() {
                 (
                     [(header::CONTENT_TYPE, "image/webp")],
                     include_bytes!("../web/yame.webp").as_slice(),
+                )
+            }),
+        )
+        .route(
+            "/blue.webp",
+            get(|| async {
+                (
+                    [(header::CONTENT_TYPE, "image/webp")],
+                    include_bytes!("../web/blue.webp").as_slice(),
+                )
+            }),
+        )
+        .route(
+            "/green.webp",
+            get(|| async {
+                (
+                    [(header::CONTENT_TYPE, "image/webp")],
+                    include_bytes!("../web/green.webp").as_slice(),
                 )
             }),
         )

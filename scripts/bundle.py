@@ -11,11 +11,11 @@ def enc(file):
 
 wasm = enc("target/wasm32-unknown-unknown/release/minato.wasm")
 css = (root / "web/style.css").read_text()
-for product in ("arita", "yame"):
+for product in ("arita", "yame", "blue", "green"):
     url = f'url("{product}.webp")'
     assert url in css
     css = css.replace(url, 'url("data:image/webp;base64,' + enc(f"web/{product}.webp") + '")')
-js = "".join((root / f"web/{name}.js").read_text() for name in ("land", "rates", "markets", "atlas", "app"))
+js = "".join((root / f"web/{name}.js").read_text() for name in ("land", "rates", "markets", "flight", "atlas", "app"))
 html = (root / "web/index.html").read_text().replace(
     '<link rel="stylesheet" href="style.css" />', '<style>' + css + '</style>'
 )

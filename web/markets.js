@@ -177,6 +177,7 @@ function renderQuote() {
      <span id="fx-tip" aria-hidden="true"></span>
    </div>
    <div class="fx-period"><span>${rates[0].day}</span><span>${date}</span></div>`;
+  $("fx-graph").querySelector("polyline").setAttribute("pathLength","1");
   inspectTrend(values);
   $("fx-asof").textContent =
     `${checked ? "取得データ" : "同梱データ"}　·　${date} 公表分`;

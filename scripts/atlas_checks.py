@@ -27,12 +27,20 @@ def check(page, offline):
     expect(page.locator(".motion")).to_have_attribute(
         "aria-label", "航路のアニメーションを再生"
     )
+    expect(page.locator(".flight")).to_be_visible()
+    page.click(".replay")
+    expect(page.locator(".porcelain")).to_be_visible()
     for width in [320, 375, 560, 740, 768, 940, 1024, 1280, 1440]:
         page.set_viewport_size({"width": width, "height": 844})
         page.evaluate(
             "new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(1))))"
         )
         assert page.evaluate("document.documentElement.scrollWidth") == width
+    page.click(".motion")
+    expect(page.locator(".motion")).to_have_attribute(
+        "aria-label", "航路のアニメーションを停止"
+    )
+    page.click(".motion")
     page.click(".west")
     page.click(".recenter")
     page.click(".port[data-region=US]")

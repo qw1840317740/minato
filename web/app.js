@@ -309,8 +309,6 @@ function render() {
   stopAtlas = undefined;
   $("atlas").replaceChildren();
   document.body.classList.toggle("mapping", screen === "atlas");
-  document.querySelector('meta[name="theme-color"]').content =
-    screen === "atlas" ? "#070e1c" : "#faf9f4";
   document.body.classList.toggle("inspecting", inspecting);
   $("nav").innerHTML = [
     ["atlas", "市場マップ"],
@@ -674,7 +672,7 @@ function pop(key, l) {
     case "guide":
       return modal(
         "Minato の使い方",
-        `<p>地球をドラッグして市場を探し、国名を押すと現地時刻と為替レートを確認できます。「リード探索」で全社を確認できます。</p><ol><li>候補企業の適合度と引用元を確認。商材を八女抹茶に変えると優先順位が変わります。企業リストの条件を押すと企業を絞り込めます。</li><li>英文メールを作成。目的を変更し、下書きを編集して内容を確認します。</li><li>承認した提案を CSV に出力。活動記録からフォロー予定も残せます。</li></ol><p>キーボードでは / で検索、企業を選んだ後に ↑ ↓ で前後の企業を確認できます。</p><p>データは架空です。ローカルでは機械学習で順位付けし、抜粋と定型文を組み合わせます。生成 AI はサーバーの設定時のみ利用できます。</p>${btn("close", "始める", "arrow", "primary full")}`,
+        `<p>絵皿の中の地図をドラッグして市場を探し、国名を押すと現地時刻と為替レートを確認できます。「リード探索」で全社を確認できます。</p><ol><li>候補企業の適合度と引用元を確認。商材を八女抹茶に変えると優先順位が変わります。企業リストの条件を押すと企業を絞り込めます。</li><li>英文メールを作成。目的を変更し、下書きを編集して内容を確認します。</li><li>承認した提案を CSV に出力。活動記録からフォロー予定も残せます。</li></ol><p>キーボードでは / で検索、企業を選んだ後に ↑ ↓ で前後の企業を確認できます。</p><p>データは架空です。ローカルでは機械学習で順位付けし、抜粋と定型文を組み合わせます。生成 AI はサーバーの設定時のみ利用できます。</p>${btn("close", "始める", "arrow", "primary full")}`,
       );
     case "settings":
       return modal(
