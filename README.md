@@ -2,9 +2,9 @@
 
 日本の中小企業が、海外の候補企業を絞り込み、根拠を確認してから英文提案を承認するためのデモです。担当者に渡せる **営業シート PDF** と **承認済み CSV** まで作成できます。
 
-**[デモをダウンロード ↓](https://github.com/qw1840317740/minato/raw/refs/heads/main/docs/Minato-demo.zip)**　·　[営業シート PDF](docs/handoff.pdf)　·　[CSV 出力例](docs/approved.csv)　·　[中文说明](docs/zh.md)
+**[デモを試す（ログイン不要）](https://minato-porcelain.grittyhero4096.chatgpt.site)**　·　[オフライン版 ZIP](https://github.com/qw1840317740/minato/raw/refs/heads/main/docs/Minato-demo.zip)　·　[営業シート PDF](docs/handoff.pdf)　·　[CSV 出力例](docs/approved.csv)　·　[中文说明](docs/zh.md)
 
-ZIP を展開し、`Minato.html` を Chrome または Edge で開いてください。インストール、ログイン、API キーは不要です。企業と商材はデモ用で、メールは送信されません。
+ブラウザでそのまま試せます。操作内容はお使いのブラウザに保存されます。オフラインで使う場合は ZIP を展開し、`Minato.html` を Chrome または Edge で開いてください。インストール、ログイン、API キーは不要です。企業と商材はデモ用で、メールは送信されません。
 
 <picture>
   <source media="(prefers-reduced-motion: no-preference)" srcset="docs/opening.webp">

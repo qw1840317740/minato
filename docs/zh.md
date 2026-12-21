@@ -1,8 +1,8 @@
 # Minato · 海外客户开发工作台
 
-[下载离线演示](https://github.com/qw1840317740/minato/raw/refs/heads/main/docs/Minato-demo.zip) · [查看销售交接单](handoff.pdf) · [已审批 CSV](approved.csv) · [日文说明与启动命令](../README.md)
+**[在线体验（免登录）](https://minato-porcelain.grittyhero4096.chatgpt.site)** · [下载离线演示](https://github.com/qw1840317740/minato/raw/refs/heads/main/docs/Minato-demo.zip) · [查看销售交接单](handoff.pdf) · [已审批 CSV](approved.csv) · [日文说明与启动命令](../README.md)
 
-下载 ZIP，解压后用 Chrome 或 Edge 打开 Minato.html。无需密钥和安装。默认有 14 家虚构企业，可用「企業を追加」录入或导入[示例 CSV](../data/example.csv)。
+在线版可直接打开，操作记录保存在当前浏览器中。离线使用请下载 ZIP，解压后用 Chrome 或 Edge 打开 Minato.html。无需密钥和安装。默认有 14 家虚构企业，可用「企業を追加」录入或导入[示例 CSV](../data/example.csv)。
 
 <picture>
   <source media="(prefers-reduced-motion: no-preference)" srcset="opening.webp">
