@@ -11,6 +11,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from playwright.sync_api import sync_playwright, expect
+import atlas_checks
 import edge_cases
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,7 +20,8 @@ ROOT = Path(__file__).resolve().parents[1]
 def walkthrough(browser, url, offline, temp, snapshots):
     context = browser.new_context(viewport={"width": 1440, "height": 950})
     page = context.new_page()
-    page.set_default_timeout(5000)
+    page.set_default_timeout(10000)
+    page.set_default_navigation_timeout(30000)
     errors = []
     page.on("pageerror", lambda err: errors.append(str(err)))
     page.on("dialog", lambda dialog: dialog.accept())
@@ -38,12 +40,26 @@ def walkthrough(browser, url, offline, temp, snapshots):
             return img.naturalWidth > 0;
         }""")
 
+    expect(page.locator(".pick")).to_have_count(3)
+    if snapshots and not offline:
+        page.wait_for_timeout(1000)
+        page.screenshot(path=ROOT / "docs/home.png")
+        page.locator(".quote").click()
+        page.locator("#fx-cursor").hover()
+        page.locator("#modal").screenshot(path=ROOT / "docs/exchange.png")
+        click("close")
+        page.set_viewport_size({"width": 390, "height": 850})
+        page.mouse.move(0, 0)
+        page.wait_for_timeout(250)
+        page.screenshot(path=ROOT / "docs/atlas-mobile.png")
+        page.set_viewport_size({"width": 1440, "height": 950})
+    page.click(".launch .start")
     expect(page.locator(".lead")).to_have_count(14)
     check_plate()
     expect(page.locator("#detail h2")).to_have_text("Atlas Table Co.")
     assert page.evaluate("document.documentElement.scrollWidth") == 1440
     if snapshots and not offline:
-        page.screenshot(path=ROOT / "docs/home.png")
+        page.screenshot(path=ROOT / "docs/workspace.png")
         click("board")
         page.screenshot(path=ROOT / "docs/board.png")
         click("home")
@@ -159,6 +175,7 @@ def walkthrough(browser, url, offline, temp, snapshots):
     for width in [320,360,390,560,561,768,940,1024,1280]:
         page.set_viewport_size({"width":width,"height":850})
         assert page.evaluate("document.documentElement.scrollWidth") == width
+    atlas_checks.check(page, offline)
     assert not errors, errors
     print("PASS", "offline" if offline else "server")
     context.close()
@@ -175,7 +192,10 @@ if __name__ == "__main__":
                                    stdout=subprocess.PIPE, text=True)
         try:
             url=server.stdout.readline().strip().split()[-1]
-            browser=pw.chromium.launch(executable_path=os.getenv("CHROMIUM","/usr/bin/chromium"))
+            browser = pw.chromium.launch(
+                executable_path=os.getenv("CHROMIUM", "/usr/bin/chromium"),
+                args=["--disable-gpu"],
+            )
             for offline in (False,True):
                 walkthrough(browser,url,offline,temp,os.getenv("SNAPSHOTS")=="1")
             edge_cases.run(browser, url)

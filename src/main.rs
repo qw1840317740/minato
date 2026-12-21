@@ -249,7 +249,13 @@ async fn main() {
             get(|| async {
                 (
                     [(header::CONTENT_TYPE, "text/javascript; charset=utf-8")],
-                    include_str!("../web/app.js"),
+                    concat!(
+                        include_str!("../web/land.js"),
+                        include_str!("../web/rates.js"),
+                        include_str!("../web/markets.js"),
+                        include_str!("../web/atlas.js"),
+                        include_str!("../web/app.js")
+                    ),
                 )
             }),
         )
@@ -296,7 +302,7 @@ async fn response_headers(mut response: Response) -> Response {
     headers.insert(header::CACHE_CONTROL, "no-store".parse().unwrap());
     let policy = concat!(
         "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; ",
-        "frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+        "connect-src 'self' https://api.frankfurter.dev; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
     );
     headers.insert(header::CONTENT_SECURITY_POLICY, policy.parse().unwrap());
     response

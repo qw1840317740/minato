@@ -1,4 +1,4 @@
-"""Build a portable, network-free demo from the same Rust crate as the server."""
+"""Build a portable, offline-capable demo from the same Rust crate as the server."""
 from base64 import b64encode
 from pathlib import Path
 
@@ -15,7 +15,7 @@ for product in ("arita", "yame"):
     url = f'url("{product}.webp")'
     assert url in css
     css = css.replace(url, 'url("data:image/webp;base64,' + enc(f"web/{product}.webp") + '")')
-js = (root / "web/app.js").read_text()
+js = "".join((root / f"web/{name}.js").read_text() for name in ("land", "rates", "markets", "atlas", "app"))
 html = (root / "web/index.html").read_text().replace(
     '<link rel="stylesheet" href="style.css" />', '<style>' + css + '</style>'
 )

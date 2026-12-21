@@ -98,7 +98,7 @@ const flag = (c) =>
     : "") + E(country[c] || c);
 let view,
   selected = 0,
-  screen = "home",
+  screen = "atlas",
   tab = "analysis",
   search = "",
   region = "",
@@ -209,7 +209,9 @@ async function act(action, args = {}, cloud = false) {
     }
     $("modal").close();
     if (["reset", "product", "import"].includes(action)) {
+      const onMap = screen === "atlas";
       resetList();
+      if (onMap && action !== "import") screen = "atlas";
       if (action === "import" && !msg.startsWith("0 ")) {
         selected = Math.max(...view.leads.map((l) => l.id));
         inspecting = matchMedia("(max-width: 939px)").matches;
@@ -301,9 +303,17 @@ window.addEventListener("beforeunload", (event) => {
   event.preventDefault();
   event.returnValue = true;
 });
+let stopAtlas;
 function render() {
+  stopAtlas?.();
+  stopAtlas = undefined;
+  $("atlas").replaceChildren();
+  document.body.classList.toggle("mapping", screen === "atlas");
+  document.querySelector('meta[name="theme-color"]').content =
+    screen === "atlas" ? "#070e1c" : "#faf9f4";
   document.body.classList.toggle("inspecting", inspecting);
   $("nav").innerHTML = [
+    ["atlas", "市場マップ"],
     ["home", "リード探索"],
     ["board", "案件ボード"],
     ["ready", "承認済み"],
@@ -327,6 +337,12 @@ function render() {
     : "Rust / SQLite  ·  " + (view.llm ? "クラウド生成対応" : "ローカル分析");
   const product = products[view.product];
   document.body.dataset.product = view.product;
+  if (screen === "atlas") {
+    $("hero").replaceChildren();
+    $("app").replaceChildren();
+    stopAtlas = mountAtlas($("atlas"), view, product);
+    return;
+  }
   $("hero").innerHTML = `
     <div class="product">
       <div class="origin">${product.region}<span lang="en">${product.place}</span></div>
@@ -658,7 +674,7 @@ function pop(key, l) {
     case "guide":
       return modal(
         "Minato の使い方",
-        `<p>有田焼の海外販路を探す、架空の商社の営業担当者としてお試しください。</p><ol><li>候補企業の適合度と引用元を確認。商材を八女抹茶に変えると優先順位が変わります。企業リストの条件を押すと企業を絞り込めます。</li><li>英文メールを作成。目的を変更し、下書きを編集して内容を確認します。</li><li>承認した提案を CSV に出力。活動記録からフォロー予定も残せます。</li></ol><p>キーボードでは / で検索、企業を選んだ後に ↑ ↓ で前後の企業を確認できます。</p><p>データは架空です。ローカルでは機械学習で順位付けし、抜粋と定型文を組み合わせます。生成 AI はサーバーの設定時のみ利用できます。</p>${btn("close", "始める", "arrow", "primary full")}`,
+        `<p>地球をドラッグして市場を探し、国名を押すと現地時刻と為替レートを確認できます。「リード探索」で全社を確認できます。</p><ol><li>候補企業の適合度と引用元を確認。商材を八女抹茶に変えると優先順位が変わります。企業リストの条件を押すと企業を絞り込めます。</li><li>英文メールを作成。目的を変更し、下書きを編集して内容を確認します。</li><li>承認した提案を CSV に出力。活動記録からフォロー予定も残せます。</li></ol><p>キーボードでは / で検索、企業を選んだ後に ↑ ↓ で前後の企業を確認できます。</p><p>データは架空です。ローカルでは機械学習で順位付けし、抜粋と定型文を組み合わせます。生成 AI はサーバーの設定時のみ利用できます。</p>${btn("close", "始める", "arrow", "primary full")}`,
       );
     case "settings":
       return modal(
@@ -697,6 +713,10 @@ document.addEventListener("keydown", (event) => {
   const action = { ArrowDown: "next", ArrowUp: "prev", Escape: "return" }[
     event.key
   ];
+  if (event.key === "/" && screen === "atlas") {
+    resetList();
+    render();
+  }
   if (event.key === "/" && $("search") && !inspecting) {
     event.preventDefault();
     $("search").focus();
@@ -748,6 +768,9 @@ document.addEventListener("click", async (e) => {
   )
     return;
   switch (k) {
+    case "exchange":
+      showMarket(b.dataset.region);
+      break;
     case "quick":
     case "market": {
       let nextFilter = screen === "home" ? filter : "";
@@ -766,6 +789,7 @@ document.addEventListener("click", async (e) => {
       window.scrollTo(0, 0);
       break;
     }
+    case "atlas":
     case "home":
     case "board":
     case "ready":
@@ -802,15 +826,17 @@ document.addEventListener("click", async (e) => {
     case "prev":
     case "next":
     case "select":
+    case "match":
     case "open": {
       const step = k === "next" || k === "prev";
       const nextId = step
         ? sequence[sequence.indexOf(id) + (k === "next" ? 1 : -1)]
         : Number(b.dataset.id);
       if (!nextId) break;
-      if (k === "open") resetList();
+      const newPage = k === "open" || k === "match";
+      if (newPage) resetList();
       const compact = matchMedia("(max-width: 939px)").matches;
-      if (!inspecting) listScroll = k === "open" ? 0 : window.scrollY;
+      if (!inspecting) listScroll = newPage ? 0 : window.scrollY;
       inspecting = compact;
       selected = nextId;
       tab =
@@ -822,12 +848,15 @@ document.addEventListener("click", async (e) => {
               ? "note"
               : "analysis";
       style = "catalog";
-      if (k === "open") render();
+      if (newPage) render();
       else list();
       if (compact) {
         window.scrollTo(0, 0);
         $("detail").querySelector(".return").focus({ preventScroll: true });
-      } else focusLead();
+      } else {
+        if (newPage) window.scrollTo(0, 0);
+        focusLead();
+      }
       break;
     }
     case "analysis":

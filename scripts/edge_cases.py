@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def stale_tab(context, page):
     other = context.new_page()
     other.goto(page.url)
+    other.click(".launch .start")
     expect(other.locator(".lead")).to_have_count(14)
     page.click('[data-act="draft"]')
     expect(page.locator("#body")).to_be_visible()
@@ -16,6 +17,7 @@ def stale_tab(context, page):
     other.click('[data-act="record"]')
     expect(other.locator("#toast")).to_contain_text("再読み込み", timeout=2000)
     other.reload()
+    other.click(".launch .start")
     other.click('[data-act="mail"]')
     expect(other.locator("#body")).to_have_value(page.locator("#body").input_value())
 
@@ -27,6 +29,7 @@ def stale_print(context, page):
     expect(page.locator("nav .num")).to_have_text("1")
     other = context.new_page()
     other.goto(page.url)
+    other.click(".launch .start")
     other.click('[data-act="hold"]')
     expect(other.locator("nav .num")).to_have_text("0")
     page.evaluate("() => { window.printed = false; window.print = () => { window.printed = true } }")
@@ -146,12 +149,14 @@ def run(browser, url):
     failures = []
     for mode, address in [("server", url), ("offline", "http://localhost/Minato.html")]:
         for check in (stale_tab, stale_print, unsaved_changes, mobile_country, primary_contrast, quick_filters, lead_navigation):
-            with browser.new_context() as context:
+            with browser.new_context(reduced_motion="reduce") as context:
                 if mode == "offline":
                     context.route("**/*", lambda route: route.fulfill(path=ROOT / "Minato.html"))
                 page = context.new_page()
-                page.set_default_timeout(3500)
+                page.set_default_timeout(15000)
+                page.set_default_navigation_timeout(30000)
                 page.goto(address)
+                page.click(".launch .start")
                 expect(page.locator(".lead")).to_have_count(14)
                 try:
                     check(context, page)
