@@ -4,6 +4,8 @@
 
 **[デモを試す（ログイン不要）](https://minato-porcelain.grittyhero4096.chatgpt.site)**　·　[オフライン版 ZIP](https://github.com/qw1840317740/minato/raw/refs/heads/main/docs/Minato-demo.zip)　·　[営業シート PDF](docs/handoff.pdf)　·　[CSV 出力例](docs/approved.csv)　·　[中文说明](docs/zh.md)
 
+> **English** · Minato helps small Japanese makers shortlist overseas buyers, check the evidence behind each match and approve an English proposal before handing it to sales. One Rust core runs both as an Axum + SQLite server and as an offline WebAssembly app. [Try the demo, no sign-in](https://minato-porcelain.grittyhero4096.chatgpt.site) · [18 Rust tests](tests/flow.rs)
+
 ブラウザでそのまま試せます。操作内容はお使いのブラウザに保存されます。オフラインで使う場合は ZIP を展開し、`Minato.html` を Chrome または Edge で開いてください。インストール、ログイン、API キーは不要です。企業と商材はデモ用で、メールは送信されません。
 
 <picture>
